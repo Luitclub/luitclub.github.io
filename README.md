@@ -12,16 +12,22 @@ Official online website for **Luit Club** — Dibrugarh’s Sunday 5K community 
 
 ## Live Screenshots
 
-Captured directly from <https://luitclub.github.io/>:
+Captured directly from <https://luitclub.github.io/> and <https://luitclub.github.io/register>:
 
-### Homepage & Registration Modal
+### Hero & Club Overview
 
-| Desktop Hero | Mobile Hero | Liquid Glass Registration Popup |
+| Desktop Hero & Club Stats | Mobile Hero & Floating Bar | The Club (Compact Header) |
 | :---: | :---: | :---: |
-| ![Luit Club desktop hero view on luitclub.github.io](screenshots/desktop-hero.jpg) | ![Luit Club mobile hero view on luitclub.github.io](screenshots/mobile-hero.jpg) | ![Luit Club Liquid Glass registration popup modal](screenshots/registration-popup.jpg) |
+| ![Luit Club desktop hero and stats overview](screenshots/desktop-hero.jpg) | ![Luit Club mobile hero with Liquid Glass header and dock](screenshots/mobile-hero.jpg) | ![The Club section with compact scrolled logo header and 5K stats](screenshots/the-club.jpg) |
 
-### Scrolled Sections
+### Club Photos & Community Stories
 
-| The Club & Sunday 5K | The Crew | Location & Footer |
+| Sunday 5K Morning Photo | The Crew Section (`@luitclub`) | Crew Story Liquid Glass Modal |
 | :---: | :---: | :---: |
-| ![Luit Club scrolled view showing The club stats and The Sunday 5K section](screenshots/sections-club-5k.jpg) | ![Luit Club scrolled view showing The crew community posts](screenshots/sections-crew.jpg) | ![Luit Club scrolled view showing Chowkidinghee Field location and footer](screenshots/sections-location-footer.jpg) |
+| ![The Sunday 5K club runners photo in Dibrugarh](screenshots/sunday-5k-photo.jpg) | ![The Crew community story photo on luitclub.github.io](screenshots/crew-posts.jpg) | ![The Crew Showed Up photo open inside the Liquid Glass reader modal](screenshots/crew-photo-modal.jpg) |
+
+### Registration Experience
+
+| Liquid Glass Registration Popup | Dedicated Registration Page (`/register`) |
+| :---: | :---: |
+| ![Apple-style Liquid Glass registration popup modal over homepage](screenshots/registration-popup.jpg) | ![Dedicated /register page for Sunday 5K signups](screenshots/register-page.jpg) |
