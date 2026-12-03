@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Organiser dashboard — Luit Club</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="shortcut icon" href="/favicon.jpeg" />
+  <link rel="icon" href="/favicon.jpeg" />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="/_next/static/css/index.css" />
+  <link rel="stylesheet" href="/site.css" />
+</head>
+<body class="antialiased">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div id="main-content">
+    <header class="site-header">
+      <div class="header-inner page-width apple-glass-container">
+        <a href="/" class="brand apple-glass apple-glass-clear apple-glass-interactive" aria-label="Luit Club home">
+          <span class="brand-mark"><img src="/images/luit-logo.jpeg" width="44" height="44" alt="" loading="eager" fetchpriority="high" /></span>
+          <span class="brand-wordmark">LUIT CLUB<span class="brand-caption">DIBRUGARH RUNNING COLLECTIVE</span></span>
+        </a>
+        <a class="header-back apple-glass apple-glass-clear apple-glass-interactive" href="/">Back to the club
+          <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <main class="admin-page" id="admin-root">
+      <div class="loading-state" role="status" id="admin-loading">
+        <span class="spinner" style="display:inline-block;margin-right:10px;vertical-align:-3px" aria-hidden="true"></span>
+        Opening organiser access…
+      </div>
+    </main>
+  </div>
+
+  <!-- Sign in -->
+  <template id="tpl-login">
+    <section class="login-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg" width="33" height="33" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <p class="eyebrow">Luit Club / Organiser access</p>
+      <h1>Behind the run.</h1>
+      <p>Sign in to manage runners and website posts.</p>
+      <form id="login-form">
+        <div class="field">
+          <label for="admin-password">Admin password</label>
+          <div class="password-input-wrap">
+            <input id="admin-password" name="password" type="password" required minlength="1" maxlength="128" autocomplete="current-password" />
+            <button type="button" class="password-toggle" aria-label="Show password" data-toggle-password="admin-password">
+              <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="error-message" id="login-error" role="alert" hidden></p>
+        <button type="submit" class="button primary wide" id="login-button">Open dashboard
+          <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+        </button>
+      </form>
+      <p class="privacy-note">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Protected access for the authorised organiser.
+      </p>
+    </section>
+  </template>
+
+  <!-- Dashboard -->
+  <template id="tpl-dashboard">
+    <section class="admin-dashboard page-width">
+      <div class="dashboard-title">
+        <div>
+          <p class="eyebrow">Luit Club / Organiser dashboard</p>
+          <h1>The club, in your hands.</h1>
+          <p>Runners, stories and Sunday plans.</p>
+        </div>
+        <div class="dashboard-actions">
+          <button class="button outline" type="button" id="open-password">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            Change password
+          </button>
+          <button class="button outline" type="button" id="logout-button">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            Sign out
+          </button>
+        </div>
+      </div>
+
+      <p class="status-message" id="dashboard-status" role="status" hidden></p>
+
+      <div class="admin-tabs" role="tablist" aria-label="Dashboard sections">
+        <button class="admin-tab" role="tab" id="tab-registrations" aria-controls="panel-registrations" aria-selected="true">Registrations</button>
+        <button class="admin-tab" role="tab" id="tab-posts" aria-controls="panel-posts" aria-selected="false">Website posts</button>
+      </div>
+
+      <div class="admin-panel" id="panel-registrations" role="tabpanel" aria-labelledby="tab-registrations">
+        <div class="admin-stats">
+          <div><p>Total registrations</p><strong id="stat-total">—</strong></div>
+          <div><p>Joined in the last 7 days</p><strong id="stat-recent">—</strong></div>
+          <div><p>Sunday community run</p><strong>5<span>KM</span></strong></div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-field">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="search-input" aria-label="Search runners by name, email, or phone" placeholder="Search name, email, or phone…" maxlength="100" />
+          </div>
+          <div class="toolbar-filters">
+            <select class="field-select" id="gender-filter" aria-label="Filter by gender">
+              <option value="all">All genders</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Non-binary">Non-binary</option>
+              <option value="Prefer not to say">Prefer not to say</option>
+            </select>
+            <button class="icon-button" type="button" aria-label="Refresh registrations" id="refresh-registrations">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            </button>
+            <button class="button primary" type="button" id="export-button">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <p class="error-message" id="registrations-error" role="alert" hidden></p>
+
+        <div class="table-card" id="registrations-card" aria-busy="true">
+          <div class="loading-state" id="registrations-loading" role="status">Loading registrations…</div>
+          <div class="table-scroll" id="registrations-table-wrap" hidden>
+            <table class="registration-table">
+              <thead>
+                <tr>
+                  <th scope="col">Runner</th>
+                  <th scope="col">Age / Gender</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Emergency</th>
+                  <th scope="col">Instagram</th>
+                  <th scope="col">Registered</th>
+                </tr>
+              </thead>
+              <tbody id="registrations-body"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="registrations-empty" hidden>
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <h3 id="registrations-empty-title">No registrations yet.</h3>
+            <p id="registrations-empty-copy">When runners sign up for the Sunday 5K, they will appear here.</p>
+          </div>
+          <div class="table-footer" id="registrations-footer" hidden>
+            <span id="registrations-count"></span>
+            <div>
+              <button class="icon-button" type="button" id="prev-page" aria-label="Previous page">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <span id="page-label"></span>
+              <button class="icon-button" type="button" id="next-page" aria-label="Next page">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p class="security-foot">
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Runner details are private to this dashboard. Export only what you need.
+        </p>
+      </div>
+
+      <div class="admin-panel" id="panel-posts" role="tabpanel" aria-labelledby="tab-posts" hidden>
+        <div class="post-manager">
+          <div class="posts-toolbar">
+            <div>
+              <h2>Website posts</h2>
+              <p>Share club stories, photos and run updates.</p>
+            </div>
+            <button class="button primary" type="button" id="new-post">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              New post
+            </button>
+          </div>
+          <div class="post-filter-bar">
+            <select class="field-select" id="post-status-filter" aria-label="Filter posts">
+              <option value="all">All posts</option>
+              <option value="published">Published</option>
+              <option value="draft">Drafts</option>
+              <option value="removed">Removed</option>
+            </select>
+            <button class="icon-button" type="button" aria-label="Refresh posts" id="refresh-posts">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            </button>
+            <a href="/#the-crew" target="_blank" rel="noopener noreferrer" class="text-link">View website
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+            </a>
+          </div>
+          <p class="status-message post-notice" id="post-notice" role="status" hidden></p>
+          <p class="error-message" id="posts-error" role="alert" hidden></p>
+          <div class="post-list" id="post-list" aria-busy="true">
+            <div class="post-list-loading" role="status" aria-label="Loading posts">
+              <div class="animate-pulse rounded-md bg-accent post-row-skeleton"></div>
+              <div class="animate-pulse rounded-md bg-accent post-row-skeleton"></div>
+              <div class="animate-pulse rounded-md bg-accent post-row-skeleton"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <!-- Delete registration dialog -->
+  <dialog class="luit-dialog dialog-panel apple-glass-sheet" id="delete-registration-dialog" aria-labelledby="delete-registration-title">
+    <div class="admin-dialog-head">
+      <div>
+        <h2 id="delete-registration-title">Delete registration?</h2>
+        <p>This removes the runner from the organiser list. It cannot be undone.</p>
+      </div>
+      <button class="icon-button dialog-close" type="button" data-close-dialog="delete-registration-dialog" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="confirm-summary">
+      <strong id="delete-runner-name"></strong>
+      <span id="delete-runner-email"></span>
+    </div>
+    <p class="error-message" id="delete-error" role="alert" hidden></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="button outline" type="button" data-close-dialog="delete-registration-dialog">Keep registration</button>
+      <button class="button post-remove-button" type="button" id="confirm-delete">Delete registration</button>
+    </div>
+  </dialog>
+
+  <!-- Change password dialog -->
+  <dialog class="luit-dialog dialog-panel apple-glass-sheet" id="password-dialog" aria-labelledby="password-title">
+    <div class="admin-dialog-head">
+      <div>
+        <h2 id="password-title">Change admin password</h2>
+        <p>Use at least 14 characters. Other admin sessions will be signed out.</p>
+      </div>
+      <button class="icon-button dialog-close" type="button" data-close-dialog="password-dialog" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form class="password-form" id="password-form">
+      <div class="field">
+        <label for="current-password">Current password</label>
+        <input id="current-password" type="password" autocomplete="current-password" required maxlength="128" />
+      </div>
+      <div class="field">
+        <label for="new-password">New password</label>
+        <input id="new-password" type="password" autocomplete="new-password" required minlength="14" maxlength="128" />
+      </div>
+      <div class="field">
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" type="password" autocomplete="new-password" required minlength="14" maxlength="128" />
+      </div>
+      <p class="error-message" id="password-error" role="alert" hidden></p>
+      <button class="button primary wide" type="submit" id="password-submit">Update password</button>
+    </form>
+  </dialog>
+
+  <!-- Post editor dialog -->
+  <dialog class="luit-dialog post-editor apple-glass-sheet" id="post-editor" aria-labelledby="post-editor-title">
+    <div class="admin-dialog-head">
+      <div>
+        <h2 id="post-editor-title">New post</h2>
+        <p>Published posts appear in The crew section of the website.</p>
+      </div>
+      <button class="icon-button dialog-close" type="button" data-close-dialog="post-editor" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <form class="post-form" id="post-form">
+      <div class="field">
+        <label for="post-title">Title *</label>
+        <input id="post-title" maxlength="120" required placeholder="Sunday was something else." />
+      </div>
+      <div class="field">
+        <label for="post-body">Post text</label>
+        <textarea id="post-body" maxlength="8000" placeholder="Tell the crew what happened…"></textarea>
+        <span class="post-field-hint">Line breaks are kept. Up to 8,000 characters.</span>
+      </div>
+      <div class="field">
+        <label for="post-image-alt">Photo description</label>
+        <input id="post-image-alt" maxlength="200" placeholder="Runners gathered at Chowkidinghee Field" />
+        <span class="post-field-hint">Used by screen readers and when the photo cannot load.</span>
+      </div>
+      <div class="field">
+        <label>Cover photo</label>
+        <div class="post-cover-preview" id="post-cover-preview">
+          <span class="post-cover-placeholder" id="post-cover-placeholder">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          </span>
+        </div>
+        <div class="post-photo-controls" style="margin-top:12px">
+          <input type="file" id="post-photo" accept="image/jpeg,image/png,image/webp" hidden />
+          <button class="button outline" type="button" id="upload-photo">Upload photo</button>
+          <select class="field-select" id="club-photo">
+            <option value="">Use a club photo…</option>
+            <option value="/images/club1.jpg">Club photo 1</option>
+            <option value="/images/club2.jpg">Club photo 2</option>
+            <option value="/images/club3.jpg">Club photo 3</option>
+            <option value="/images/club4.jpg">Club photo 4</option>
+            <option value="/images/rain-run.jpeg">Rain run</option>
+          </select>
+        </div>
+        <span class="post-field-hint" id="photo-hint">JPG, PNG or WebP up to 5 MB.</span>
+      </div>
+      <div class="field">
+        <label for="post-status">Status</label>
+        <select class="field-select" id="post-status">
+          <option value="published">Published — visible on the website</option>
+          <option value="draft">Draft — only in this dashboard</option>
+        </select>
+      </div>
+      <p class="error-message" id="post-form-error" role="alert" hidden></p>
+      <div class="post-editor-actions">
+        <button class="button outline" type="button" data-close-dialog="post-editor">Cancel</button>
+        <button class="button primary" type="submit" id="post-submit">Publish post</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete post dialog -->
+  <dialog class="luit-dialog dialog-panel apple-glass-sheet" id="delete-post-dialog" aria-labelledby="delete-post-title">
+    <div class="admin-dialog-head">
+      <div>
+        <h2 id="delete-post-title">Remove this post?</h2>
+        <p>It disappears from the website. You can restore it later as a draft.</p>
+      </div>
+      <button class="icon-button dialog-close" type="button" data-close-dialog="delete-post-dialog" aria-label="Close">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="confirm-summary">
+      <strong id="delete-post-name"></strong>
+      <span id="delete-post-meta"></span>
+    </div>
+    <p class="error-message" id="delete-post-error" role="alert" hidden></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="button outline" type="button" data-close-dialog="delete-post-dialog">Keep post</button>
+      <button class="button post-remove-button" type="button" id="confirm-delete-post">Remove post</button>
+    </div>
+  </dialog>
+
+  <script src="/apple-glass.js" defer></script>
+  <script src="/admin.js" defer></script>
+</body>
+</html>
