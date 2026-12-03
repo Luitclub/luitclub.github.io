@@ -390,12 +390,12 @@ body.has-hero::before {
   border: 1px solid rgba(255, 255, 255, 0.09);
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.07) 0%,
-    rgba(12, 12, 16, 0.56) 44%,
-    rgba(6, 6, 8, 0.68) 100%
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(12, 12, 16, 0.44) 46%,
+    rgba(6, 6, 8, 0.56) 100%
   );
-  -webkit-backdrop-filter: blur(36px) saturate(175%) brightness(0.94) contrast(1.06);
-  backdrop-filter: blur(36px) saturate(175%) brightness(0.94) contrast(1.06);
+  -webkit-backdrop-filter: blur(12px) saturate(155%) brightness(0.95) contrast(1.04);
+  backdrop-filter: blur(12px) saturate(155%) brightness(0.95) contrast(1.04);
   box-shadow:
     0 20px 46px -10px rgba(0, 0, 0, 0.78),
     0 4px 14px rgba(0, 0, 0, 0.44),
@@ -431,12 +431,12 @@ body.has-hero::before {
 .apple-glass-clear {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(10, 10, 14, 0.44) 50%,
-    rgba(6, 6, 8, 0.58) 100%
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(10, 10, 14, 0.32) 50%,
+    rgba(6, 6, 8, 0.46) 100%
   );
-  -webkit-backdrop-filter: blur(34px) saturate(170%) brightness(0.95) contrast(1.05);
-  backdrop-filter: blur(34px) saturate(170%) brightness(0.95) contrast(1.05);
+  -webkit-backdrop-filter: blur(10px) saturate(150%) brightness(0.96) contrast(1.03);
+  backdrop-filter: blur(10px) saturate(150%) brightness(0.96) contrast(1.03);
 }
 
 /* Prominent tinted glass CTA (.buttonStyle(.glassProminent)) */
@@ -657,12 +657,12 @@ body.has-hero .hero-shade {
     padding: 14px 22px;
     background: linear-gradient(
       180deg,
-      rgba(26, 26, 30, 0.72) 0%,
-      rgba(10, 10, 14, 0.78) 60%,
-      rgba(8, 8, 12, 0.84) 100%
+      rgba(26, 26, 30, 0.62) 0%,
+      rgba(10, 10, 14, 0.70) 60%,
+      rgba(8, 8, 12, 0.78) 100%
     );
-    -webkit-backdrop-filter: blur(36px) saturate(175%) brightness(0.94) contrast(1.06);
-    backdrop-filter: blur(36px) saturate(175%) brightness(0.94) contrast(1.06);
+    -webkit-backdrop-filter: blur(14px) saturate(160%) brightness(0.95) contrast(1.04);
+    backdrop-filter: blur(14px) saturate(160%) brightness(0.95) contrast(1.04);
     border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow:
       0 24px 56px rgba(0, 0, 0, 0.76),
@@ -720,12 +720,12 @@ body.has-hero .hero-shade {
     border: 1px solid rgba(255, 255, 255, 0.10);
     background: linear-gradient(
       180deg,
-      rgba(26, 26, 32, 0.50) 0%,
-      rgba(8, 8, 12, 0.66) 58%,
-      rgba(6, 6, 8, 0.76) 100%
+      rgba(26, 26, 32, 0.40) 0%,
+      rgba(8, 8, 12, 0.54) 58%,
+      rgba(6, 6, 8, 0.64) 100%
     );
-    -webkit-backdrop-filter: blur(38px) saturate(175%) brightness(0.92) contrast(1.06);
-    backdrop-filter: blur(38px) saturate(175%) brightness(0.92) contrast(1.06);
+    -webkit-backdrop-filter: blur(12px) saturate(160%) brightness(0.94) contrast(1.04);
+    backdrop-filter: blur(12px) saturate(160%) brightness(0.94) contrast(1.04);
     box-shadow:
       0 22px 52px -8px rgba(0, 0, 0, 0.84),
       0 4px 16px rgba(0, 0, 0, 0.48),
@@ -761,11 +761,11 @@ body.has-hero .hero-shade {
   border: 1px solid rgba(255, 255, 255, 0.11);
   background: linear-gradient(
     180deg,
-    rgba(24, 24, 30, 0.56) 0%,
-    rgba(8, 8, 12, 0.68) 100%
+    rgba(24, 24, 30, 0.46) 0%,
+    rgba(8, 8, 12, 0.58) 100%
   );
-  -webkit-backdrop-filter: blur(34px) saturate(175%) brightness(0.94) contrast(1.05);
-  backdrop-filter: blur(34px) saturate(175%) brightness(0.94) contrast(1.05);
+  -webkit-backdrop-filter: blur(10px) saturate(155%) brightness(0.95) contrast(1.04);
+  backdrop-filter: blur(10px) saturate(155%) brightness(0.95) contrast(1.04);
   box-shadow:
     0 16px 36px rgba(0, 0, 0, 0.56),
     inset 0 1px 0 rgba(255, 255, 255, 0.26),
@@ -789,12 +789,12 @@ body.has-hero .hero-shade {
   border-radius: 28px;
   background: linear-gradient(
     180deg,
-    rgba(26, 26, 32, 0.72) 0%,
-    rgba(10, 10, 14, 0.82) 55%,
-    rgba(8, 8, 12, 0.88) 100%
+    rgba(26, 26, 32, 0.66) 0%,
+    rgba(10, 10, 14, 0.76) 55%,
+    rgba(8, 8, 12, 0.82) 100%
   );
-  -webkit-backdrop-filter: blur(40px) saturate(175%) brightness(0.94) contrast(1.06);
-  backdrop-filter: blur(40px) saturate(175%) brightness(0.94) contrast(1.06);
+  -webkit-backdrop-filter: blur(16px) saturate(160%) brightness(0.95) contrast(1.05);
+  backdrop-filter: blur(16px) saturate(160%) brightness(0.95) contrast(1.05);
   box-shadow:
     0 34px 92px rgba(0, 0, 0, 0.82),
     0 6px 20px rgba(0, 0, 0, 0.48),
@@ -806,9 +806,9 @@ body.has-hero .hero-shade {
   animation: apple-sheet-in 0.38s var(--lg-spring) both;
 }
 .luit-dialog.apple-glass-sheet::backdrop {
-  background: rgba(0, 0, 0, 0.64);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+  background: rgba(0, 0, 0, 0.54);
+  -webkit-backdrop-filter: blur(8px) saturate(130%);
+  backdrop-filter: blur(8px) saturate(130%);
 }
 /* Glass inside a glass sheet keeps specular rim & tint without nesting backdrop-filter */
 .luit-dialog.apple-glass-sheet .apple-glass {
