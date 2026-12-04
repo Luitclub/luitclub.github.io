@@ -99,14 +99,14 @@
   width: 11px;
   height: 6px;
   margin-bottom: 2px;
-  border-left: 2.2px solid var(--primary-foreground);
-  border-bottom: 2.2px solid var(--primary-foreground);
+  border-left: 2.5px solid var(--primary-foreground, #060606);
+  border-bottom: 2.5px solid var(--primary-foreground, #060606);
   transform: rotate(-45deg) scale(0);
   transition: transform 0.14s ease;
 }
 .consent-check:checked {
-  background: var(--brand);
-  border-color: var(--brand);
+  background: var(--brand, #d8ff3e);
+  border-color: var(--brand, #d8ff3e);
 }
 .consent-check:checked::before { transform: rotate(-45deg) scale(1); }
 .consent-row label { cursor: pointer; }
@@ -859,8 +859,9 @@ html:has(.registration-popup[open]) { overflow: hidden; }
   border-color: rgba(255, 255, 255, 0.16);
 }
 .registration-popup .consent-check:checked {
-  background-color: var(--brand);
-  border-color: var(--brand);
+  background: var(--brand, #d8ff3e);
+  background-color: var(--brand, #d8ff3e);
+  border-color: var(--brand, #d8ff3e);
 }
 .registration-popup .field input:focus,
 .registration-popup .field select:focus {
