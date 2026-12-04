@@ -56,9 +56,16 @@
   }
 
   function resolveImageUrl(url) {
-    if (!url) return '';
-    if (API_BASE && url.startsWith('/uploads/')) return `${API_BASE}${url}`;
-    return url;
+    if (typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (!trimmed || /[\u0000-\u0020\u007f]|\.\./.test(trimmed)) return '';
+    if (trimmed.startsWith('/uploads/')) return `${API_BASE}${trimmed}`;
+    if (trimmed.startsWith('/images/')) return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:') return parsed.href;
+    } catch {}
+    return '';
   }
 
   const $ = (id) => document.getElementById(id);
@@ -420,8 +427,8 @@
       if (res.status === 401) return handleExpired();
       if (!res.ok) throw new Error(data.error || 'Could not load registrations.');
       state.registrations = data;
-      state.page = data.page;
-      state.pages = data.pages;
+      state.page = Math.max(1, Math.trunc(Number(data.page)) || 1);
+      state.pages = Math.max(1, Math.trunc(Number(data.pages)) || 1);
       renderRegistrations();
     } catch (err) {
       error.innerHTML = `${escapeHtml(err.message || 'Could not load registrations.')} <button class="underline" type="button" id="retry-registrations">Retry</button>`;
@@ -485,15 +492,18 @@
       )
       .join('');
 
-    $('registrations-count').textContent = `${(data.page - 1) * 50 + 1}–${Math.min(
-      data.page * 50,
-      data.matched
-    )} of ${data.matched} registrations`;
-    $('page-label').textContent = `${data.page} / ${data.pages}`;
-    $('prev-page').disabled = data.page <= 1;
-    $('next-page').disabled = data.page >= data.pages;
-    $('prev-page').style.opacity = data.page <= 1 ? '0.35' : '';
-    $('next-page').style.opacity = data.page >= data.pages ? '0.35' : '';
+    const page = Math.max(1, Math.trunc(Number(data.page)) || 1);
+    const pages = Math.max(1, Math.trunc(Number(data.pages)) || 1);
+    const matched = Math.max(0, Math.trunc(Number(data.matched)) || 0);
+    $('registrations-count').textContent = `${(page - 1) * 50 + 1}–${Math.min(
+      page * 50,
+      matched
+    )} of ${matched} registrations`;
+    $('page-label').textContent = `${page} / ${pages}`;
+    $('prev-page').disabled = page <= 1;
+    $('next-page').disabled = page >= pages;
+    $('prev-page').style.opacity = page <= 1 ? '0.35' : '';
+    $('next-page').style.opacity = page >= pages ? '0.35' : '';
   }
 
   async function exportCsv() {
@@ -617,8 +627,9 @@
     list.innerHTML = data.rows
       .map((post) => {
         const statusLabel = post.status === 'draft' ? 'Draft' : post.status === 'published' ? 'Published' : 'Removed';
-        const cover = post.image_url
-          ? `<img class="post-admin-cover" src="${escapeHtml(resolveImageUrl(post.image_url))}" alt="" loading="lazy" />`
+        const safeCover = resolveImageUrl(post.image_url);
+        const cover = safeCover
+          ? `<img class="post-admin-cover" src="${escapeHtml(safeCover)}" alt="" loading="lazy" />`
           : `<span class="post-cover-placeholder post-admin-cover" aria-hidden="true"></span>`;
         const actions =
           post.status === 'removed'
@@ -653,8 +664,9 @@
   function renderCoverPreview() {
     const preview = $('post-cover-preview');
     if (!preview) return;
-    if (state.coverImage) {
-      preview.innerHTML = `<img src="${escapeHtml(resolveImageUrl(state.coverImage))}" alt="Selected cover photo" />
+    const safeCover = resolveImageUrl(state.coverImage);
+    if (safeCover) {
+      preview.innerHTML = `<img src="${escapeHtml(safeCover)}" alt="Selected cover photo" />
         <button class="icon-button" type="button" id="clear-cover" aria-label="Remove cover photo">
           <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>`;
@@ -797,8 +809,9 @@
     dialog.querySelector('h2').textContent = post.title;
     dialog.querySelector('.reader-meta').textContent = `${formatDate(post.updated_at)} · Preview`;
     dialog.querySelector('.post-body').textContent = post.body || '';
-    if (post.image_url) {
-      dialog.querySelector('.post-cover-preview').innerHTML = `<img class="post-reader-cover" src="${escapeHtml(resolveImageUrl(post.image_url))}" alt="${escapeHtml(post.image_alt || post.title)}" />`;
+    const safeCover = resolveImageUrl(post.image_url);
+    if (safeCover) {
+      dialog.querySelector('.post-cover-preview').innerHTML = `<img class="post-reader-cover" src="${escapeHtml(safeCover)}" alt="${escapeHtml(post.image_alt || post.title)}" />`;
     } else {
       dialog.querySelector('.post-cover-preview').remove();
     }

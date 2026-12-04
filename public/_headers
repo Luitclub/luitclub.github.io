@@ -1,9 +1,15 @@
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://www.instagram.com https://challenges.cloudflare.com; connect-src 'self' https://luit-club.gahorimangho.workers.dev https://challenges.cloudflare.com; img-src 'self' data: https://luit-club.gahorimangho.workers.dev https://*.cdninstagram.com; style-src 'self'; font-src 'self'; frame-src https://www.instagram.com https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
   X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 /admin*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self' https://luit-club.gahorimangho.workers.dev; img-src 'self' data: https://luit-club.gahorimangho.workers.dev; style-src 'self'; font-src 'self'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow

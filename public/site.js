@@ -188,24 +188,32 @@
       : '';
 
   function resolveImageUrl(url) {
-    if (!url) return '';
-    if (API_BASE && url.startsWith('/uploads/')) return `${API_BASE}${url}`;
-    return url;
+    if (typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (!trimmed || /[\u0000-\u0020\u007f]|\.\./.test(trimmed)) return '';
+    if (trimmed.startsWith('/uploads/')) return `${API_BASE}${trimmed}`;
+    if (trimmed.startsWith('/images/')) return trimmed;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:') return parsed.href;
+    } catch {}
+    return '';
   }
 
   function coverHtml(post, className) {
-    if (!post.image_url) {
+    const safeSrc = resolveImageUrl(post.image_url);
+    if (!safeSrc) {
       return `<span class="post-cover-placeholder ${className}" aria-hidden="true">
         <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
       </span>`;
     }
-    return `<img class="${className}" src="${escapeHtml(resolveImageUrl(post.image_url))}" alt="${escapeHtml(post.image_alt || post.title)}" loading="lazy" />`;
+    return `<img class="${className}" src="${escapeHtml(safeSrc)}" alt="${escapeHtml(post.image_alt || post.title)}" loading="lazy" />`;
   }
 
   function openPost(post) {
     readerTitle.textContent = post.title;
     readerMeta.textContent = `${post.published_at ? formatDate(post.published_at) + ' · ' : ''}Luit Club · Dibrugarh`;
-    readerCover.innerHTML = post.image_url ? coverHtml(post, 'post-reader-cover') : '';
+    readerCover.innerHTML = resolveImageUrl(post.image_url) ? coverHtml(post, 'post-reader-cover') : '';
     readerBody.textContent = post.body || '';
     if (typeof reader.showModal === 'function') reader.showModal();
     else reader.setAttribute('open', '');
@@ -249,14 +257,17 @@
       )
       .join('');
 
+    const curPage = Math.max(1, Math.trunc(Number(data.page)) || 1);
+    const totalPages = Math.max(1, Math.trunc(Number(data.pages)) || 1);
+
     const pagination =
-      data.pages > 1
+      totalPages > 1
         ? `<div class="post-pagination">
-            <a href="#the-crew" data-page="${data.page - 1}" ${data.page <= 1 ? 'class="pointer-events-none opacity-30" aria-disabled="true"' : ''} aria-label="Previous posts">
+            <a href="#the-crew" data-page="${curPage - 1}" ${curPage <= 1 ? 'class="pointer-events-none opacity-30" aria-disabled="true"' : ''} aria-label="Previous posts">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </a>
-            <span>${data.page} / ${data.pages}</span>
-            <a href="#the-crew" data-page="${data.page + 1}" ${data.page >= data.pages ? 'class="pointer-events-none opacity-30" aria-disabled="true"' : ''} aria-label="More posts">
+            <span>${curPage} / ${totalPages}</span>
+            <a href="#the-crew" data-page="${curPage + 1}" ${curPage >= totalPages ? 'class="pointer-events-none opacity-30" aria-disabled="true"' : ''} aria-label="More posts">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </a>
           </div>`
@@ -354,4 +365,53 @@
   }
 
   load();
+
+  /* ------------------------------------------------------------------ */
+  /* Click-to-load Instagram facade (zero third-party requests idle)   */
+  /* ------------------------------------------------------------------ */
+  let igScriptPromise = null;
+  function ensureInstagramScript() {
+    if (window.instgrm && window.instgrm.Embeds) return Promise.resolve();
+    if (igScriptPromise) return igScriptPromise;
+    igScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.instagram.com/embed.js';
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Could not load Instagram embed.'));
+      document.head.appendChild(script);
+    });
+    return igScriptPromise;
+  }
+
+  document.querySelectorAll('[data-instagram-card]').forEach((card) => {
+    const button = card.querySelector('[data-load-instagram]');
+    const rawLink = card.getAttribute('data-instgrm-permalink') || '';
+    if (!button || !rawLink) return;
+    let safeLink = '';
+    try {
+      const parsed = new URL(rawLink);
+      if (parsed.protocol === 'https:' && parsed.hostname === 'www.instagram.com') {
+        safeLink = parsed.href;
+      }
+    } catch {}
+    if (!safeLink) return;
+
+    button.addEventListener('click', () => {
+      button.disabled = true;
+      button.textContent = 'Loading…';
+      const quote = document.createElement('blockquote');
+      quote.className = 'instagram-media';
+      quote.setAttribute('data-instgrm-permalink', safeLink);
+      quote.setAttribute('data-instgrm-version', '14');
+      card.replaceWith(quote);
+      ensureInstagramScript()
+        .then(() => {
+          if (window.instgrm && window.instgrm.Embeds && typeof window.instgrm.Embeds.process === 'function') {
+            window.instgrm.Embeds.process();
+          }
+        })
+        .catch(() => {});
+    });
+  });
 })();

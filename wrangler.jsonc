@@ -8,7 +8,24 @@
     "directory": "./public",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*", "/uploads/*", "/google2b6eb4a37f994dd9.html", "/sitemap.xml", "/robots.txt"]
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*",
+      "/uploads/*",
+      "/",
+      "/join",
+      "/join.html",
+      "/register",
+      "/register.html",
+      "/admin",
+      "/admin.html",
+      "/privacy",
+      "/privacy.html",
+      "/.well-known/*",
+      "/google2b6eb4a37f994dd9.html",
+      "/sitemap.xml",
+      "/robots.txt"
+    ]
   },
   "d1_databases": [
     {

@@ -1,0 +1,6 @@
+Contact: mailto:security@luitclub.in
+Contact: https://www.instagram.com/luitclub/
+Expires: 2027-12-04T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://luitclub.github.io/.well-known/security.txt
+Policy: https://luitclub.github.io/privacy

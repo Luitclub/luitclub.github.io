@@ -31,3 +31,25 @@ Captured directly from <https://luitclub.github.io/> and <https://luitclub.githu
 | Liquid Glass Registration Popup | Dedicated Registration Page (`/register`) |
 | :---: | :---: |
 | ![Apple-style Liquid Glass registration popup modal over homepage](screenshots/registration-popup.jpg) | ![Dedicated /register page for Sunday 5K signups](screenshots/register-page.jpg) |
+
+---
+
+## Deploying via Cloudflare Pages & Custom Domain (Full Security Headers)
+
+GitHub Pages does not process [`public/_headers`](public/_headers). The static site already carries interim `<meta http-equiv="Content-Security-Policy">` tags, and full HTTP headers (`Content-Security-Policy` with `frame-ancestors`, `X-Frame-Options`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, and `Cache-Control: no-store` on `/admin*`) activate automatically on Cloudflare:
+
+### 1. Cloudflare Pages Setup
+1. Log in to **Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git** and select `Luitclub/luitclub.github.io` (`main` branch).
+2. Set build settings:
+   - **Framework preset**: `None`
+   - **Build command**: *(leave blank)*
+   - **Build output directory**: `public`
+3. Deploy. Cloudflare Pages reads [`public/_headers`](public/_headers) automatically on every push.
+
+### 2. Custom Domain & DNS Steps
+1. Register or transfer your domain (e.g., `luitclub.in`) to Cloudflare DNS (or point your registrar's nameservers to the two Cloudflare nameservers assigned in your zone).
+2. In **Cloudflare Pages → Custom domains**, add `luitclub.in` (and optionally `www.luitclub.in`); Cloudflare automatically creates the proxied `CNAME` record (orange cloud **Proxied**) and provisions an edge TLS certificate.
+3. In **SSL/TLS → Overview**, set encryption mode to **Full (strict)**, and under **Edge Certificates** enable **Always Use HTTPS**, **Automatic HTTPS Rewrites**, and **HSTS** (`max-age=31536000; includeSubDomains`).
+4. In **Workers & Pages → `luit-club` → Settings → Triggers / Routes**, bind `api.luitclub.in/*` (or route `/api/*`, `/uploads/*` on `luitclub.in/*`) to the Worker, then update `ALLOWED_ORIGIN` in `worker.js` + `API_BASE` in `public/*.js` to match the custom domain (`sitemap.xml` & `<link rel="canonical">` updated at switch time).
+5. Enable **2FA / Passkeys** on both the **GitHub account** and **Cloudflare account** dashboards.
+
