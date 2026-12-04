@@ -18,7 +18,6 @@
     url('/images/hero-poster.webp') type('image/webp'),
     url('/images/hero-poster.jpg') type('image/jpeg')
   );
-  transition: opacity 0.6s ease;
 }
 .hero-media .halftone-dots {
   position: absolute;
@@ -27,7 +26,6 @@
   height: 100%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.6s ease;
 }
 .hero-media .halftone-dots.is-ready {
   opacity: 1;
@@ -48,7 +46,6 @@
   z-index: -2;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.8s ease;
 }
 .halftone-dots-aura.is-ready {
   opacity: 0.92;
@@ -608,7 +605,7 @@ body.has-hero .hero {
 }
 body.has-hero .hero-shade {
   background:
-    radial-gradient(ellipse 72% 52% at 50% 48%, rgba(6, 6, 6, 0.34) 0%, rgba(6, 6, 6, 0) 76%),
+    radial-gradient(ellipse 76% 56% at 50% 48%, rgba(6, 6, 6, 0.46) 0%, rgba(6, 6, 6, 0.14) 52%, rgba(6, 6, 6, 0) 80%),
     linear-gradient(180deg, rgba(6, 6, 6, 0.56) 0%, rgba(6, 6, 6, 0.14) 22%, rgba(6, 6, 6, 0) 44%),
     linear-gradient(0deg, rgba(6, 6, 6, 0.72) 0%, rgba(6, 6, 6, 0.18) 38%, rgba(6, 6, 6, 0) 64%);
 }
