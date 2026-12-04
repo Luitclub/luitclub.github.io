@@ -105,7 +105,6 @@ void main() {
   r = r * (1.0 - push * mix(0.28, 0.14, u_aura_mode)) + ring * 1.15 * u_unit;
 
   // Expanding concentric pulse ring triggered on tap/touch/click
-  float waveForce = 0.0;
   if (u_ripple > 0.001 && u_ripple < 0.999) {
     vec2 rd = c - u_ripple_pos;
     float rdist = length(rd);
@@ -114,13 +113,9 @@ void main() {
     vec2 rdir = rdist > 0.001 ? rd / rdist : vec2(0.0, 1.0);
     c += rdir * band * 28.0 * u_unit;
     r += band * 1.55 * u_unit;
-    waveForce = band;
   }
 
-  vec3 baseCol = mix(a_cfrom, a_cto, e);
-  vec3 lime = vec3(0.847, 1.0, 0.243);
-  float accent = clamp(max(push * 0.78, max(ring * 0.65, waveForce * 0.85)), 0.0, 0.85);
-  v_color = mix(baseCol, lime, accent);
+  v_color = mix(a_cfrom, a_cto, e);
 
   v_r = r;
   v_half = r + 1.5;
