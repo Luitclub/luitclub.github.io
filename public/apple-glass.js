@@ -18,19 +18,47 @@
   let lastPointerY = 0;
   let pointerRaf = 0;
 
+  let touchGlowTimer = 0;
+
+  function applyLightProps(el, x, y) {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const relX = ((x - rect.left) / rect.width) * 100;
+    const relY = ((y - rect.top) / rect.height) * 100;
+    const dx = x - (rect.left + rect.width * 0.5);
+    const dy = y - (rect.top + rect.height * 0.5);
+    const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+    el.style.setProperty('--lg-x', `${Math.max(0, Math.min(100, relX)).toFixed(1)}%`);
+    el.style.setProperty('--lg-y', `${Math.max(0, Math.min(100, relY)).toFixed(1)}%`);
+    el.style.setProperty('--lg-angle', `${deg.toFixed(1)}deg`);
+  }
+
+  function clearLightProps(el) {
+    if (!el) return;
+    el.style.removeProperty('--lg-x');
+    el.style.removeProperty('--lg-y');
+    el.style.removeProperty('--lg-angle');
+  }
+
   function updateInteractiveLight() {
     pointerRaf = 0;
     if (!activeEl || reduceMotion.matches || reduceTransparency.matches) return;
-    const rect = activeEl.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const relX = ((lastPointerX - rect.left) / rect.width) * 100;
-    const relY = ((lastPointerY - rect.top) / rect.height) * 100;
-    const dx = lastPointerX - (rect.left + rect.width * 0.5);
-    const dy = lastPointerY - (rect.top + rect.height * 0.5);
-    const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-    activeEl.style.setProperty('--lg-x', `${Math.max(0, Math.min(100, relX)).toFixed(1)}%`);
-    activeEl.style.setProperty('--lg-y', `${Math.max(0, Math.min(100, relY)).toFixed(1)}%`);
-    activeEl.style.setProperty('--lg-angle', `${deg.toFixed(1)}deg`);
+    applyLightProps(activeEl, lastPointerX, lastPointerY);
+    const group = activeEl.closest('.apple-glass-container');
+    if (group) {
+      for (const peer of group.querySelectorAll(interactiveSelector)) {
+        if (peer !== activeEl) applyLightProps(peer, lastPointerX, lastPointerY);
+      }
+    }
+  }
+
+  function clearContainerPeers(el) {
+    const group = el?.closest('.apple-glass-container');
+    if (group) {
+      for (const peer of group.querySelectorAll(interactiveSelector)) clearLightProps(peer);
+    } else {
+      clearLightProps(el);
+    }
   }
 
   if (finePointer.matches) {
@@ -40,9 +68,11 @@
         if (reduceMotion.matches || reduceTransparency.matches) return;
         const target = event.target instanceof Element ? event.target.closest(interactiveSelector) : null;
         if (activeEl && activeEl !== target) {
-          activeEl.style.removeProperty('--lg-x');
-          activeEl.style.removeProperty('--lg-y');
-          activeEl.style.removeProperty('--lg-angle');
+          if (activeEl.closest('.apple-glass-container') !== target?.closest('.apple-glass-container')) {
+            clearContainerPeers(activeEl);
+          } else {
+            clearLightProps(activeEl);
+          }
         }
         activeEl = target;
         if (!activeEl) return;
@@ -57,14 +87,34 @@
       'pointerleave',
       () => {
         if (!activeEl) return;
-        activeEl.style.removeProperty('--lg-x');
-        activeEl.style.removeProperty('--lg-y');
-        activeEl.style.removeProperty('--lg-angle');
+        clearContainerPeers(activeEl);
         activeEl = null;
       },
       { passive: true }
     );
   }
+
+  /* Touch illumination & release bounce for mobile (.interactive() on touch) */
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType === 'mouse' || reduceMotion.matches || reduceTransparency.matches) return;
+      const target = event.target instanceof Element ? event.target.closest(interactiveSelector) : null;
+      if (!target) return;
+      clearTimeout(touchGlowTimer);
+      activeEl = target;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      updateInteractiveLight();
+      target.classList.add('is-touched');
+      touchGlowTimer = setTimeout(() => {
+        target.classList.remove('is-touched');
+        clearContainerPeers(target);
+        if (activeEl === target) activeEl = null;
+      }, 360);
+    },
+    { passive: true }
+  );
 
   /* Scroll-reactive rim shimmer, brand wordmark collapse, & mobile dock minimize */
   const mobileDock = document.querySelector('.mobile-register');
