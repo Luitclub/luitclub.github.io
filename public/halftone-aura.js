@@ -285,11 +285,11 @@ void main() {
 
       this.count = 0;
       this.t = new Spring(0, 3.4, 1);
-      this.hover = new Spring(0, 0.48, 0.92);
-      this.mx = new Spring(0, 0.24, 0.95);
-      this.my = new Spring(0, 0.24, 0.95);
-      this.vx = new Spring(0, 0.34, 0.9);
-      this.vy = new Spring(0, 0.34, 0.9);
+      this.hover = new Spring(0, 0.22, 0.96);
+      this.mx = new Spring(0, 0.14, 0.96);
+      this.my = new Spring(0, 0.14, 0.96);
+      this.vx = new Spring(0, 0.16, 0.95);
+      this.vy = new Spring(0, 0.16, 0.95);
       this.ripple = 0;
       this.rippleX = 0;
       this.rippleY = 0;
@@ -574,10 +574,10 @@ void main() {
       dots.my.step(dt);
       dots.vx.step(dt);
       dots.vy.step(dt);
-      dots.vx.target *= Math.pow(0.08, dt);
-      dots.vy.target *= Math.pow(0.08, dt);
+      dots.vx.target *= Math.pow(0.002, dt);
+      dots.vy.target *= Math.pow(0.002, dt);
       if (dots.ripple > 0) {
-        dots.ripple += dt / 0.95;
+        dots.ripple += dt / 0.42;
         if (dots.ripple >= 1) dots.ripple = 0;
       }
     }
@@ -586,12 +586,15 @@ void main() {
       let touchHoldTimer = 0;
       let prevPt = null;
 
+      const clearTouch = () => {
+        clearTimeout(touchHoldTimer);
+        dots.hover.target = 0;
+        prevPt = null;
+      };
+
       const scheduleTouchFade = () => {
         clearTimeout(touchHoldTimer);
-        touchHoldTimer = setTimeout(() => {
-          dots.hover.target = 0;
-          prevPt = null;
-        }, 850);
+        touchHoldTimer = setTimeout(clearTouch, 220);
       };
 
       const updatePoint = (clientX, clientY, isTouch) => {
@@ -639,7 +642,7 @@ void main() {
         prevPt = null;
       });
       stage.addEventListener('pointercancel', () => {
-        scheduleTouchFade();
+        clearTouch();
       });
 
       stage.addEventListener(
@@ -663,7 +666,7 @@ void main() {
       stage.addEventListener(
         'touchend',
         () => {
-          scheduleTouchFade();
+          clearTouch();
         },
         { passive: true }
       );
@@ -676,7 +679,7 @@ void main() {
         tapStart = event.target.closest('a, button, input, select, label') ? null : [event.clientX, event.clientY];
       });
       stage.addEventListener('pointerup', (event) => {
-        if (event.pointerType === 'touch') scheduleTouchFade();
+        if (event.pointerType === 'touch') clearTouch();
         const startPt = tapStart;
         tapStart = null;
         if (mode === 'aura' || !startPt || reduceMotion || changing) return;
