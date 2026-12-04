@@ -11,13 +11,50 @@
   .main-nav { border-bottom: 1px solid var(--hairline); }
 }
 
-/* ---------- Hero video fallback ---------- */
+/* ---------- Hero video fallback & Aura WebGL halftone canvas ---------- */
 .hero-media video {
   background: var(--surface-deep) url('/images/hero-poster.jpg') center 48% / cover no-repeat;
   background-image: image-set(
     url('/images/hero-poster.webp') type('image/webp'),
     url('/images/hero-poster.jpg') type('image/jpeg')
   );
+  transition: opacity 0.6s ease;
+}
+.hero-media .halftone-dots {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.hero-media .halftone-dots.is-ready {
+  opacity: 1;
+}
+.hero-media.has-halftone video {
+  opacity: 0;
+}
+.join-section {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.halftone-dots-aura {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.halftone-dots-aura.is-ready {
+  opacity: 0.92;
+}
+.no-halftone .halftone-dots {
+  display: none;
 }
 
 /* ---------- Crew posts ---------- */
@@ -359,11 +396,6 @@ body.subpage::before {
   }
 
   /* Join CTA soft ambient aura */
-  .join-section {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-  }
   .join-section::before {
     content: "";
     position: absolute;
@@ -576,6 +608,7 @@ body.has-hero .hero {
 }
 body.has-hero .hero-shade {
   background:
+    radial-gradient(ellipse 72% 52% at 50% 48%, rgba(6, 6, 6, 0.34) 0%, rgba(6, 6, 6, 0) 76%),
     linear-gradient(180deg, rgba(6, 6, 6, 0.56) 0%, rgba(6, 6, 6, 0.14) 22%, rgba(6, 6, 6, 0) 44%),
     linear-gradient(0deg, rgba(6, 6, 6, 0.72) 0%, rgba(6, 6, 6, 0.18) 38%, rgba(6, 6, 6, 0) 64%);
 }
@@ -956,6 +989,12 @@ html:has(.registration-popup[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .no-halftone .halftone-dots { display: none; }
+  .hero-media .halftone-dots,
+  .hero-media video,
+  .halftone-dots-aura {
+    transition: none !important;
+  }
   .apple-glass-interactive,
   .apple-glass-interactive::after,
   .mobile-register.apple-glass,

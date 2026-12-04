@@ -25,7 +25,7 @@
   <link rel="preload" href="/fonts/bodoni-moda-600.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
   <link rel="stylesheet" href="/fonts/fonts.css" />
   <link rel="stylesheet" href="/_next/static/css/index.css" />
-  <link rel="stylesheet" href="/site.css?v=3" />
+  <link rel="stylesheet" href="/site.css?v=4" />
 </head>
 <body class="antialiased has-hero subpage">
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -47,6 +47,7 @@
         <aside class="registration-story">
           <div class="hero-media">
             <video src="/videos/hero.mp4" poster="/images/hero-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+            <canvas class="halftone-dots" data-halftone="story" aria-hidden="true"></canvas>
           </div>
           <div>
             <p class="eyebrow">Luit Club · Dibrugarh, Assam</p>
@@ -212,6 +213,7 @@
     </footer>
   </div>
 
+  <script src="/halftone-aura.js" defer></script>
   <script src="/apple-glass.js" defer></script>
   <script src="/register.js" defer></script>
 </body>

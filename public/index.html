@@ -17,7 +17,7 @@
   <link rel="preload" href="/fonts/bodoni-moda-600.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
   <link rel="stylesheet" href="/fonts/fonts.css" />
   <link rel="stylesheet" href="/_next/static/css/index.css" />
-  <link rel="stylesheet" href="/site.css?v=3" />
+  <link rel="stylesheet" href="/site.css?v=4" />
   <link rel="canonical" href="https://luitclub.github.io/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Luit Club" />
@@ -114,6 +114,7 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-media">
           <video src="/videos/hero.mp4" poster="/images/hero-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-hidden="true" id="hero-video"></video>
+          <canvas class="halftone-dots" data-halftone="hero" aria-hidden="true"></canvas>
         </div>
         <div class="hero-shade"></div>
         <div class="hero-content page-width">
@@ -257,6 +258,7 @@
       </section>
 
       <section class="join-section section">
+        <canvas class="halftone-dots halftone-dots-aura" data-halftone="aura" aria-hidden="true"></canvas>
         <div class="page-width centered" data-reveal>
           <p class="eyebrow">Your next Sunday starts here</p>
           <h2>Come for the run.<br /><span class="muted-heading">Stay for the people.</span></h2>
@@ -336,6 +338,7 @@
     <div class="post-body" id="reader-body"></div>
   </dialog>
 
+  <script src="/halftone-aura.js" defer></script>
   <script src="/register.js" defer></script>
   <script src="/apple-glass.js" defer></script>
   <script src="/site.js" defer></script>
