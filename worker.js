@@ -26,12 +26,12 @@ const ALLOWED_ORIGIN = 'https://luitclub.github.io';
 
 const CSP_PUBLIC = [
   "default-src 'self'",
-  "script-src 'self' https://www.instagram.com https://challenges.cloudflare.com",
+  "script-src 'self' https://challenges.cloudflare.com",
   "connect-src 'self' https://luit-club.gahorimangho.workers.dev https://challenges.cloudflare.com",
-  "img-src 'self' data: https://luit-club.gahorimangho.workers.dev https://*.cdninstagram.com",
+  "img-src 'self' data: https://luit-club.gahorimangho.workers.dev",
   "style-src 'self'",
   "font-src 'self'",
-  "frame-src https://www.instagram.com https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",

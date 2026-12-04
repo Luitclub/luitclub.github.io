@@ -279,8 +279,11 @@ for (const name of htmlFiles) {
   assert.doesNotMatch(html, /<script(?![^>]*type="application\/ld\+json")(?![^>]*\ssrc=)/i, `${name} must not have inline JS`);
 }
 const indexHtml = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
-assert.doesNotMatch(indexHtml, /https:\/\/www\.instagram\.com\/embed\.js/, 'index.html must not eagerly load Instagram embed.js');
-assert.match(indexHtml, /data-load-instagram/, 'index.html should contain click-to-load Instagram facade');
+assert.doesNotMatch(indexHtml, /https:\/\/www\.instagram\.com\/embed\.js|instagram-media|data-load-instagram/, 'index.html must not contain Instagram embeds');
+assert.match(indexHtml, /Follow @luitclub on Instagram/, 'index.html must keep Instagram text heading');
+assert.match(indexHtml, /Run announcements, photos and community moments live on Instagram/, 'index.html must keep Instagram text link copy');
+const siteJsSrc = fs.readFileSync(path.join(PUBLIC, 'site.js'), 'utf8');
+assert.doesNotMatch(siteJsSrc, /instagram\.com\/embed\.js/, 'site.js must not load Instagram embed.js');
 assert.match(indexHtml, /href="\/privacy"/, 'index.html footer must link to /privacy');
 assert.match(indexHtml, /href="\/admin">Organiser login/, 'index.html must preserve Organiser login link');
 assert.match(indexHtml, /\/images\/club4-640\.webp/, 'index.html should serve WebP srcset for club4');
