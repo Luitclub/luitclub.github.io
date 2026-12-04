@@ -71,7 +71,7 @@
   const brand = document.querySelector('.site-header .brand.apple-glass');
   const wordmark = brand ? brand.querySelector('.brand-wordmark') : null;
   const menuToggle = document.getElementById('menu-toggle');
-  const hero = document.querySelector('.hero');
+  const hero = document.querySelector('.hero, .registration-story');
   const rootStyle = document.documentElement.style;
   let lastY = window.scrollY || 0;
   let scrollAnchorY = lastY;

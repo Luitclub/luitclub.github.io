@@ -228,7 +228,8 @@
  * Scroll Progress, Kinetic Hero, & Micro-Animations
  * ================================================================== */
 
-body.has-hero::before {
+body.has-hero::before,
+body.subpage::before {
   content: "";
   position: fixed;
   top: 0;
@@ -535,10 +536,38 @@ body.has-hero::before {
   pointer-events: none;
   padding-top: 10px;
 }
-body.has-hero .site-header {
+body.has-hero .site-header,
+body.subpage .site-header {
   position: fixed;
   top: 0;
   inset-inline: 0;
+}
+body.has-hero .form-page,
+body.has-hero .registration-layout {
+  min-height: 100svh;
+}
+body.has-hero .registration-story {
+  padding-top: 108px;
+}
+body.has-hero .registration-story::after {
+  background:
+    linear-gradient(180deg, rgba(6, 6, 6, 0.56) 0%, rgba(6, 6, 6, 0.14) 24%, rgba(6, 6, 6, 0) 46%),
+    linear-gradient(0deg, rgba(6, 6, 6, 0.72) 0%, rgba(6, 6, 6, 0.25) 42%, rgba(6, 6, 6, 0.32) 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.has-hero .registration-story .hero-media video {
+    transform: translate3d(0, calc(var(--hero-scroll, 0) * 40px), 0) scale(calc(1 + var(--hero-scroll, 0) * 0.06));
+    will-change: transform;
+  }
+}
+@media (min-width: 834px) {
+  body.subpage .form-wrap,
+  body.subpage .success-wrap {
+    padding-top: 108px;
+  }
+}
+body.subpage:not(.has-hero) main > .section:first-child {
+  padding-top: clamp(112px, 14vw, 148px);
 }
 body.has-hero .hero {
   height: 100svh;
@@ -651,6 +680,13 @@ body.has-hero .hero-shade {
   }
   body.has-hero .hero-content {
     padding-top: 80px;
+  }
+  body.has-hero .registration-story {
+    padding: 98px 8% 48px;
+    min-height: 430px;
+  }
+  body.subpage .site-footer {
+    padding-bottom: 40px;
   }
   .site-header .brand.apple-glass {
     padding: 4px 12px 4px 6px;
@@ -854,26 +890,41 @@ html:has(.registration-popup[open]) { overflow: hidden; }
 }
 .registration-popup .field input,
 .registration-popup .field select,
-.registration-popup .consent-check {
+.registration-popup .consent-check,
+.form-page .field input,
+.form-page .field select,
+.form-page .consent-check {
   background-color: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.16);
 }
-.registration-popup .consent-check:checked {
+.registration-popup .consent-check:checked,
+.form-page .consent-check:checked {
   background: var(--brand, #d8ff3e);
   background-color: var(--brand, #d8ff3e);
   border-color: var(--brand, #d8ff3e);
 }
 .registration-popup .field input:focus,
-.registration-popup .field select:focus {
+.registration-popup .field select:focus,
+.form-page .field input:focus,
+.form-page .field select:focus {
   background-color: rgba(255, 255, 255, 0.09);
   border-color: rgba(216, 255, 62, 0.65);
 }
-.registration-popup .runner-ticket {
+.registration-popup .runner-ticket,
+.form-page .runner-ticket {
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.04) 100%);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 @media (max-width: 640px) {
+  body.has-hero .registration-story {
+    padding: 92px 6% 40px;
+    min-height: 400px;
+  }
+  .field select.field-select {
+    padding-inline: 11px 32px;
+    background-position: right 10px center;
+  }
   .luit-dialog.registration-popup {
     width: calc(100% - 20px);
     border-radius: 26px;
@@ -964,27 +1015,49 @@ html:has(.registration-popup[open]) { overflow: hidden; }
 .policy-width {
   max-width: 860px;
 }
+.join-guide-width h1,
+.policy-width h1 {
+  letter-spacing: -0.04em;
+}
+.join-actions-start {
+  justify-content: flex-start;
+  margin: 28px 0 36px;
+}
 .join-guide-cta,
 .policy-cta {
   margin-top: 32px;
 }
+.join-guide-width h2,
 .policy-width h2 {
   font-size: clamp(22px, 3vw, 28px);
-  margin: 34px 0 12px;
+  margin: 38px 0 12px;
   letter-spacing: -0.025em;
 }
+.join-guide-width h3,
+.policy-width h3 {
+  font-size: clamp(18px, 2.2vw, 21px);
+  margin: 24px 0 8px;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.join-guide-width p,
 .policy-width p {
   color: var(--ink-soft);
   line-height: 1.7;
   margin-bottom: 14px;
 }
+.join-guide-width strong,
 .policy-width strong {
   color: var(--ink);
 }
+.join-guide-width a:not(.button),
 .policy-width a:not(.button) {
   color: var(--brand);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.not-found-actions {
+  margin-top: 28px;
 }
 
 .not-found-wrap {
