@@ -1,10 +1,10 @@
 'use strict';
 
 /*
- * Luit Club — Aura-style WebGL halftone particles & cursor aura
+ * Luit Club — Aura-style WebGL halftone particles & touch/cursor aura
  * Renders rotated AM halftone dot fields on Hero, /register story, and Join CTA aura:
- * morphs between Luit Club run photographs, parts around pointer/touch like water,
- * and drifts skyward into dark air on scroll. Falls back cleanly to hero video/poster.
+ * morphs between Luit Club run photographs, parts & swirls smoothly around cursor/touch,
+ * and ripples outward on tap/touch without scroll scatter. Falls back cleanly to hero video/poster.
  */
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -69,9 +69,9 @@
   const VERTEX_SHADER = `
 attribute vec2 a_from, a_to, a_size, a_mix;
 attribute vec3 a_cfrom, a_cto;
-uniform float u_t, u_unit, u_rise, u_time, u_hover, u_aura_mode;
-uniform vec2 u_res, u_mouse;
-varying float v_r, v_half, v_alpha;
+uniform float u_t, u_unit, u_time, u_hover, u_aura_mode, u_ripple;
+uniform vec2 u_res, u_mouse, u_vel, u_ripple_pos;
+varying float v_r, v_half;
 varying vec3 v_color;
 void main() {
   float u = clamp((u_t / 0.94 - a_mix.x * 0.46) / 0.54, 0.0, 1.0);
@@ -90,24 +90,37 @@ void main() {
   float waveAmp = mix(0.08, 0.24, u_aura_mode);
   r *= 1.0 + waveAmp * sin(c.y / (115.0 * u_unit) - u_time * waveSpeed + c.x / (280.0 * u_unit) + a_mix.y * u_aura_mode * 3.14);
 
-  // Dots part cleanly around pointer/touch like water around a finger
+  // Cursor & touch liquid wake: radial parting, orbital swirl, and velocity drag
   vec2 d = c - u_mouse;
-  float reach = mix(92.0, 108.0, u_aura_mode) * u_unit;
+  float dist = length(d);
+  float reach = mix(118.0, 134.0, u_aura_mode) * u_unit;
   float push = u_hover * exp(-dot(d, d) / (2.0 * reach * reach));
-  c += normalize(d + 0.001) * push * mix(30.0, 36.0, u_aura_mode) * u_unit;
-  r *= 1.0 - push * mix(0.35, 0.18, u_aura_mode);
+  vec2 dir = dist > 0.001 ? d / dist : vec2(0.0, 1.0);
+  vec2 swirl = vec2(-dir.y, dir.x);
+  c += dir * push * mix(46.0, 52.0, u_aura_mode) * u_unit;
+  c += swirl * push * sin(u_time * 2.4 + a_mix.y * 6.28318) * 16.0 * u_unit;
+  c += u_vel * push * (0.28 + a_mix.y * 0.35);
 
-  // Rise & disperse upward into dark air on scroll
-  float rate = 0.35 + a_mix.y * 0.65;
-  c.y -= u_rise * u_rise * u_res.y * 1.15 * rate;
-  c.x += sin(a_mix.y * 40.0 + c.y / (90.0 * u_unit)) * u_rise * 70.0 * u_unit;
-  r *= 1.0 - u_rise * 0.55;
+  float ring = exp(-pow((dist - reach * 0.72) / (reach * 0.42), 2.0)) * u_hover;
+  r = r * (1.0 - push * mix(0.28, 0.14, u_aura_mode)) + ring * 1.15 * u_unit;
 
-  v_alpha = 1.0 - smoothstep(0.5, 1.0, u_rise * (0.65 + a_mix.y * 0.55));
+  // Expanding concentric pulse ring triggered on tap/touch/click
+  float waveForce = 0.0;
+  if (u_ripple > 0.001 && u_ripple < 0.999) {
+    vec2 rd = c - u_ripple_pos;
+    float rdist = length(rd);
+    float front = u_ripple * max(u_res.x, u_res.y) * 0.72;
+    float band = exp(-pow((rdist - front) / (58.0 * u_unit), 2.0)) * (1.0 - u_ripple);
+    vec2 rdir = rdist > 0.001 ? rd / rdist : vec2(0.0, 1.0);
+    c += rdir * band * 28.0 * u_unit;
+    r += band * 1.55 * u_unit;
+    waveForce = band;
+  }
+
   vec3 baseCol = mix(a_cfrom, a_cto, e);
-  // Subtle Luit Club neon-lime (#d8ff3e) glow right where the aura parts dots
   vec3 lime = vec3(0.847, 1.0, 0.243);
-  v_color = mix(baseCol, lime, clamp(push * 0.65, 0.0, 0.75));
+  float accent = clamp(max(push * 0.78, max(ring * 0.65, waveForce * 0.85)), 0.0, 0.85);
+  v_color = mix(baseCol, lime, accent);
 
   v_r = r;
   v_half = r + 1.5;
@@ -117,11 +130,11 @@ void main() {
 
   const FRAGMENT_SHADER = `
 precision mediump float;
-varying float v_r, v_half, v_alpha;
+varying float v_r, v_half;
 varying vec3 v_color;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0 * v_half;
-  float ink = (1.0 - smoothstep(v_r - 0.75, v_r + 0.75, d)) * v_alpha;
+  float ink = 1.0 - smoothstep(v_r - 0.75, v_r + 0.75, d);
   if (ink < 0.01) discard;
   gl_FragColor = vec4(v_color * ink, ink);
 }`;
@@ -254,7 +267,7 @@ void main() {
       this.program = program;
 
       this.u = {};
-      for (const name of ['u_t', 'u_unit', 'u_rise', 'u_time', 'u_hover', 'u_aura_mode', 'u_res', 'u_mouse']) {
+      for (const name of ['u_t', 'u_unit', 'u_time', 'u_hover', 'u_aura_mode', 'u_ripple', 'u_res', 'u_mouse', 'u_vel', 'u_ripple_pos']) {
         this.u[name] = gl.getUniformLocation(program, name);
       }
       this.a = {};
@@ -272,10 +285,14 @@ void main() {
 
       this.count = 0;
       this.t = new Spring(0, 3.4, 1);
-      this.rise = 0;
-      this.hover = new Spring(0, 0.5, 1);
-      this.mx = new Spring(0, 0.28, 1);
-      this.my = new Spring(0, 0.28, 1);
+      this.hover = new Spring(0, 0.48, 0.92);
+      this.mx = new Spring(0, 0.24, 0.95);
+      this.my = new Spring(0, 0.24, 0.95);
+      this.vx = new Spring(0, 0.34, 0.9);
+      this.vy = new Spring(0, 0.34, 0.9);
+      this.ripple = 0;
+      this.rippleX = 0;
+      this.rippleY = 0;
       this.prints = new Map();
       this.sampleCache = new Map();
       this.shown = null;
@@ -512,12 +529,14 @@ void main() {
       const { gl, u } = this;
       gl.uniform1f(u.u_t, this.t.x);
       gl.uniform1f(u.u_unit, this.unit);
-      gl.uniform1f(u.u_rise, this.rise);
       gl.uniform1f(u.u_time, time);
       gl.uniform1f(u.u_hover, this.hover.x);
       gl.uniform1f(u.u_aura_mode, this.mode === 'aura' ? 1 : 0);
+      gl.uniform1f(u.u_ripple, this.ripple);
       gl.uniform2f(u.u_res, this.w, this.h);
       gl.uniform2f(u.u_mouse, this.mx.x, this.my.x);
+      gl.uniform2f(u.u_vel, this.vx.x, this.vy.x);
+      gl.uniform2f(u.u_ripple_pos, this.rippleX, this.rippleY);
       gl.clear(gl.COLOR_BUFFER_BIT);
       if (this.count > 0) gl.drawArrays(gl.POINTS, 0, this.count);
     }
@@ -549,36 +568,115 @@ void main() {
       }).observe(stage);
     }
 
+    function stepPointerSprings(dt) {
+      dots.hover.step(dt);
+      dots.mx.step(dt);
+      dots.my.step(dt);
+      dots.vx.step(dt);
+      dots.vy.step(dt);
+      dots.vx.target *= Math.pow(0.08, dt);
+      dots.vy.target *= Math.pow(0.08, dt);
+      if (dots.ripple > 0) {
+        dots.ripple += dt / 0.95;
+        if (dots.ripple >= 1) dots.ripple = 0;
+      }
+    }
+
     function bindPointer() {
-      const updatePoint = (event) => {
+      let touchHoldTimer = 0;
+      let prevPt = null;
+
+      const scheduleTouchFade = () => {
+        clearTimeout(touchHoldTimer);
+        touchHoldTimer = setTimeout(() => {
+          dots.hover.target = 0;
+          prevPt = null;
+        }, 850);
+      };
+
+      const updatePoint = (clientX, clientY, isTouch) => {
         const r = stage.getBoundingClientRect();
         const k = dots.unit;
-        const x = (event.clientX - r.left) * k;
-        const y = (event.clientY - r.top) * k;
-        if (dots.hover.target === 0) {
+        const x = (clientX - r.left) * k;
+        const y = (clientY - r.top) * k;
+        if (dots.hover.target === 0 || !prevPt) {
           dots.mx.x = x;
           dots.my.x = y;
+          prevPt = [x, y];
+        } else {
+          const dx = clamp(x - prevPt[0], -140 * k, 140 * k);
+          const dy = clamp(y - prevPt[1], -140 * k, 140 * k);
+          dots.vx.target = dx * 0.72;
+          dots.vy.target = dy * 0.72;
+          prevPt = [x, y];
         }
         dots.mx.target = x;
         dots.my.target = y;
         dots.hover.target = 1;
+        if (isTouch) scheduleTouchFade();
+        return [x, y];
       };
 
-      stage.addEventListener('pointermove', updatePoint, { passive: true });
+      let lastRippleTime = 0;
+      const triggerRipple = (x, y) => {
+        const now = performance.now();
+        if (now - lastRippleTime < 80) return;
+        lastRippleTime = now;
+        dots.rippleX = x;
+        dots.rippleY = y;
+        dots.ripple = 0.005;
+      };
+
+      stage.addEventListener(
+        'pointermove',
+        (event) => {
+          updatePoint(event.clientX, event.clientY, event.pointerType === 'touch');
+        },
+        { passive: true }
+      );
       stage.addEventListener('pointerleave', () => {
         dots.hover.target = 0;
+        prevPt = null;
       });
       stage.addEventListener('pointercancel', () => {
-        dots.hover.target = 0;
+        scheduleTouchFade();
       });
+
+      stage.addEventListener(
+        'touchstart',
+        (event) => {
+          const touch = event.touches && event.touches[0];
+          if (!touch) return;
+          const [x, y] = updatePoint(touch.clientX, touch.clientY, true);
+          triggerRipple(x, y);
+        },
+        { passive: true }
+      );
+      stage.addEventListener(
+        'touchmove',
+        (event) => {
+          const touch = event.touches && event.touches[0];
+          if (touch) updatePoint(touch.clientX, touch.clientY, true);
+        },
+        { passive: true }
+      );
+      stage.addEventListener(
+        'touchend',
+        () => {
+          scheduleTouchFade();
+        },
+        { passive: true }
+      );
 
       let tapStart = null;
       stage.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'touch') updatePoint(event);
+        const isTouch = event.pointerType === 'touch';
+        const [x, y] = updatePoint(event.clientX, event.clientY, isTouch);
+        triggerRipple(x, y);
         tapStart = event.target.closest('a, button, input, select, label') ? null : [event.clientX, event.clientY];
       });
       stage.addEventListener('pointerup', (event) => {
-        if (event.pointerType === 'touch') dots.hover.target = 0;
+        if (event.pointerType === 'touch') scheduleTouchFade();
         const startPt = tapStart;
         tapStart = null;
         if (mode === 'aura' || !startPt || reduceMotion || changing) return;
@@ -609,9 +707,7 @@ void main() {
         }
         tickers.add((dt, sec) => {
           if (!visible || document.hidden) return;
-          dots.hover.step(dt);
-          dots.mx.step(dt);
-          dots.my.step(dt);
+          stepPointerSprings(dt);
           dots.draw(sec);
         });
         ensureTicker();
@@ -705,15 +801,9 @@ void main() {
       }
 
       tickers.add((dt, sec) => {
-        const stageHeight = Math.max(1, stage.offsetHeight);
-        const scrollAmt = clamp(window.scrollY / stageHeight);
-        dots.rise = mode === 'hero' ? ramp(scrollAmt, 0.08, 0.98) : 0;
-
         if (!visible || document.hidden) return;
         dots.t.step(dt);
-        dots.hover.step(dt);
-        dots.mx.step(dt);
-        dots.my.step(dt);
+        stepPointerSprings(dt);
         dots.draw(sec);
 
         if (changing) {
@@ -725,7 +815,7 @@ void main() {
               pending = null;
             }
           }
-        } else if (dots.rise < 0.25) {
+        } else {
           hold += dt;
           if (hold >= HOLD_SECONDS) advancePhoto();
         }
