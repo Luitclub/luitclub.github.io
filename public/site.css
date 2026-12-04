@@ -80,12 +80,13 @@
 .field input[aria-invalid="true"], .field select[aria-invalid="true"] { border-color: var(--error); }
 
 .consent-check {
+  -webkit-appearance: none;
   appearance: none;
   width: 20px;
   height: 20px;
   flex-shrink: 0;
   margin-top: 2px;
-  border: 1px solid var(--hairline);
+  border: 1.5px solid var(--hairline);
   border-radius: 5px;
   background: var(--surface-deep);
   cursor: pointer;
@@ -97,12 +98,16 @@
   content: "";
   width: 11px;
   height: 6px;
-  border-left: 2px solid var(--primary-foreground);
-  border-bottom: 2px solid var(--primary-foreground);
+  margin-bottom: 2px;
+  border-left: 2.2px solid var(--primary-foreground);
+  border-bottom: 2.2px solid var(--primary-foreground);
   transform: rotate(-45deg) scale(0);
   transition: transform 0.14s ease;
 }
-.consent-check:checked { background: var(--brand); border-color: var(--brand); }
+.consent-check:checked {
+  background: var(--brand);
+  border-color: var(--brand);
+}
 .consent-check:checked::before { transform: rotate(-45deg) scale(1); }
 .consent-row label { cursor: pointer; }
 .consent-row.invalid .consent-check { border-color: var(--error); }
@@ -852,6 +857,10 @@ html:has(.registration-popup[open]) { overflow: hidden; }
 .registration-popup .consent-check {
   background-color: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.16);
+}
+.registration-popup .consent-check:checked {
+  background-color: var(--brand);
+  border-color: var(--brand);
 }
 .registration-popup .field input:focus,
 .registration-popup .field select:focus {
