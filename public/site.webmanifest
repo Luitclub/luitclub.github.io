@@ -1,0 +1,21 @@
+{
+  "name": "Luit Club",
+  "short_name": "Luit Club",
+  "description": "Free Sunday 5K running collective in Dibrugarh, Assam.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060606",
+  "theme_color": "#060606",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
