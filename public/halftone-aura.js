@@ -540,7 +540,7 @@ void main() {
 
   function attachStage(canvas) {
     const mode = canvas.dataset.halftone || 'hero';
-    const stage = canvas.closest('.hero, .registration-story, .join-section') || canvas.parentElement;
+    const stage = canvas.closest('.hero, .registration-story, .join-section, .form-page') || canvas.parentElement;
     if (!stage) return;
 
     let dots;

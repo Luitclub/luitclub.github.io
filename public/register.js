@@ -21,7 +21,7 @@ function initRegistration(root) {
   const turnstileWrap = root.querySelector('#turnstile-widget');
   const successName = root.querySelector('#success-name');
   const ticketName = root.querySelector('#ticket-name');
-  const video = root.querySelector('.registration-story video');
+  const video = root.querySelector('.hero-media video');
 
   const API_BASE =
     window.location.hostname === 'luitclub.github.io'
