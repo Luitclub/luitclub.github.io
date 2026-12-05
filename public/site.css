@@ -977,6 +977,39 @@ body.has-hero .hero-shade {
     inset 0 -1px 0 rgba(255, 255, 255, 0.14),
     inset 0 0 30px rgba(255, 255, 255, 0.06);
 }
+/* Override base .dialog-panel !important rules so admin popups (#password-dialog, etc.) keep Frost Veil glass */
+.luit-dialog.dialog-panel.apple-glass-sheet {
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 28px !important;
+  background-color: rgba(16, 20, 28, 0.56) !important;
+  background-image: var(--lg-frost-sheet-bg) !important;
+  color: var(--ink) !important;
+  box-shadow:
+    0 34px 92px rgba(0, 0, 0, 0.74),
+    0 6px 20px rgba(0, 0, 0, 0.40),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 30px rgba(255, 255, 255, 0.06) !important;
+}
+/* Admin Frost Veil stage behind organiser password card & modal popups */
+.admin-page {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse 68% 48% at 50% 24%, rgba(216, 255, 62, 0.11) 0%, rgba(124, 162, 224, 0.07) 42%, transparent 74%),
+    var(--surface-deep);
+}
+.login-wrap.apple-glass-sheet {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 28px;
+  background-color: rgba(16, 20, 28, 0.56);
+  background-image: var(--lg-frost-sheet-bg);
+}
+.luit-dialog.apple-glass-sheet .dialog-close.apple-glass {
+  color: var(--text-on-image);
+  flex-shrink: 0;
+}
 .register-frost-page > .success-wrap {
   max-width: 600px;
   width: calc(100% - 24px);
@@ -1029,7 +1062,11 @@ html:has(.registration-popup[open]) { overflow: hidden; }
 .registration-popup .consent-check,
 .form-page .field input,
 .form-page .field select,
-.form-page .consent-check {
+.form-page .consent-check,
+.apple-glass-sheet .field input,
+.apple-glass-sheet .field select,
+.apple-glass-sheet .field textarea,
+.apple-glass-sheet .confirm-summary {
   background-color: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.16);
 }
@@ -1042,7 +1079,10 @@ html:has(.registration-popup[open]) { overflow: hidden; }
 .registration-popup .field input:focus,
 .registration-popup .field select:focus,
 .form-page .field input:focus,
-.form-page .field select:focus {
+.form-page .field select:focus,
+.apple-glass-sheet .field input:focus,
+.apple-glass-sheet .field select:focus,
+.apple-glass-sheet .field textarea:focus {
   background-color: rgba(255, 255, 255, 0.09);
   border-color: rgba(216, 255, 62, 0.65);
 }
@@ -1062,9 +1102,11 @@ html:has(.registration-popup[open]) { overflow: hidden; }
     background-position: right 10px center;
   }
   .luit-dialog.registration-popup,
-  body.register-page .register-frost-page > .success-wrap {
+  body.register-page .register-frost-page > .success-wrap,
+  .luit-dialog.dialog-panel.apple-glass-sheet,
+  .login-wrap.apple-glass-sheet {
     width: calc(100% - 20px);
-    border-radius: 26px;
+    border-radius: 26px !important;
   }
 }
 
@@ -1076,15 +1118,20 @@ html:has(.registration-popup[open]) { overflow: hidden; }
   .mobile-register.apple-glass,
   .run-visual figcaption.apple-glass-badge,
   .luit-dialog.apple-glass-sheet,
+  .luit-dialog.dialog-panel.apple-glass-sheet,
   .apple-glass-sheet,
+  .login-wrap.apple-glass-sheet,
   .register-frost-page > .success-wrap,
   .luit-dialog.apple-glass-sheet::backdrop {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background-color: var(--surface-deep);
-    background-image: none;
-    border-color: var(--hairline);
+    background-color: var(--surface-deep) !important;
+    background-image: none !important;
+    border-color: var(--hairline) !important;
     text-shadow: none;
+  }
+  .luit-dialog.dialog-panel.apple-glass-sheet {
+    box-shadow: none !important;
   }
   .luit-dialog.apple-glass-sheet::backdrop {
     background: rgba(0, 0, 0, 0.82);
