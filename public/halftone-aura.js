@@ -1,16 +1,17 @@
 'use strict';
 
 /*
- * Luit Club — Aura-style WebGL halftone particles & touch/cursor aura
+ * Luit Club — Aura-style WebGL halftone particles & desktop cursor aura
  * Renders rotated AM halftone dot fields on Hero, /register story, and Join CTA aura:
- * morphs between Luit Club run photographs, parts & swirls smoothly around cursor/touch,
- * and ripples outward on tap/touch without scroll scatter. Falls back cleanly to hero video/poster.
+ * morphs between Luit Club run photographs, parts & swirls cleanly around desktop cursor
+ * hover/click without scroll scatter or finger-touch reaction.
  */
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ramp = (x, a, b) => clamp((x - a) / (b - a));
 
@@ -578,21 +579,15 @@ void main() {
     }
 
     function bindPointer() {
-      let touchHoldTimer = 0;
+      if (!finePointer) return;
       let prevPt = null;
 
-      const clearTouch = () => {
-        clearTimeout(touchHoldTimer);
+      const clearPointer = () => {
         dots.hover.target = 0;
         prevPt = null;
       };
 
-      const scheduleTouchFade = () => {
-        clearTimeout(touchHoldTimer);
-        touchHoldTimer = setTimeout(clearTouch, 220);
-      };
-
-      const updatePoint = (clientX, clientY, isTouch) => {
+      const updatePoint = (clientX, clientY) => {
         const r = stage.getBoundingClientRect();
         const k = dots.unit;
         const x = (clientX - r.left) * k;
@@ -611,7 +606,6 @@ void main() {
         dots.mx.target = x;
         dots.my.target = y;
         dots.hover.target = 1;
-        if (isTouch) scheduleTouchFade();
         return [x, y];
       };
 
@@ -628,55 +622,25 @@ void main() {
       stage.addEventListener(
         'pointermove',
         (event) => {
-          updatePoint(event.clientX, event.clientY, event.pointerType === 'touch');
+          if (event.pointerType !== 'mouse') return;
+          updatePoint(event.clientX, event.clientY);
         },
         { passive: true }
       );
-      stage.addEventListener('pointerleave', () => {
-        dots.hover.target = 0;
-        prevPt = null;
-      });
-      stage.addEventListener('pointercancel', () => {
-        clearTouch();
-      });
+      stage.addEventListener('pointerleave', clearPointer);
+      stage.addEventListener('pointercancel', clearPointer);
 
-      stage.addEventListener(
-        'touchstart',
-        (event) => {
-          const touch = event.touches && event.touches[0];
-          if (!touch) return;
-          const [x, y] = updatePoint(touch.clientX, touch.clientY, true);
-          triggerRipple(x, y);
-        },
-        { passive: true }
-      );
-      stage.addEventListener(
-        'touchmove',
-        (event) => {
-          const touch = event.touches && event.touches[0];
-          if (touch) updatePoint(touch.clientX, touch.clientY, true);
-        },
-        { passive: true }
-      );
-      stage.addEventListener(
-        'touchend',
-        () => {
-          clearTouch();
-        },
-        { passive: true }
-      );
-
-      let tapStart = null;
+      let clickStart = null;
       stage.addEventListener('pointerdown', (event) => {
-        const isTouch = event.pointerType === 'touch';
-        const [x, y] = updatePoint(event.clientX, event.clientY, isTouch);
+        if (event.pointerType !== 'mouse') return;
+        const [x, y] = updatePoint(event.clientX, event.clientY);
         triggerRipple(x, y);
-        tapStart = event.target.closest('a, button, input, select, label') ? null : [event.clientX, event.clientY];
+        clickStart = event.target.closest('a, button, input, select, label') ? null : [event.clientX, event.clientY];
       });
       stage.addEventListener('pointerup', (event) => {
-        if (event.pointerType === 'touch') clearTouch();
-        const startPt = tapStart;
-        tapStart = null;
+        if (event.pointerType !== 'mouse') return;
+        const startPt = clickStart;
+        clickStart = null;
         if (mode === 'aura' || !startPt || reduceMotion || changing) return;
         if (Math.hypot(event.clientX - startPt[0], event.clientY - startPt[1]) < 8) {
           advancePhoto();
