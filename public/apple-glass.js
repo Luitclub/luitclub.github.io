@@ -1,9 +1,9 @@
 'use strict';
 
 /*
- * Luit Club — Frost Veil Liquid Glass behaviour (charles-liquid-glass)
- * Measures element shorter side (--side) for proportional Frost Veil optics,
- * tracks desktop cursor specular rim lighting & mobile dock minimization.
+ * Luit Club — Apple Liquid Glass behaviour
+ * Specular rim lighting for floating navigation controls and scroll-adaptive
+ * minimization for the mobile bottom action dock (.tabBarMinimizeBehavior).
  */
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -13,31 +13,12 @@
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   const interactiveSelector = '.apple-glass-interactive';
-  const frostSurfaceSelector = '.liquid-frost, .apple-glass-sheet, .register-frost-page > .success-wrap, .run-visual figcaption.apple-glass-badge';
   let activeEl = null;
   let lastPointerX = 0;
   let lastPointerY = 0;
   let pointerRaf = 0;
 
   let touchGlowTimer = 0;
-
-  function syncFrostSide(el) {
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const shorter = Math.min(rect.width, rect.height);
-    if (shorter >= 48) {
-      el.style.setProperty('--side', `${shorter.toFixed(1)}px`);
-    }
-  }
-
-  const frostSurfaces = [...document.querySelectorAll(frostSurfaceSelector)];
-  for (const el of frostSurfaces) syncFrostSide(el);
-  if ('ResizeObserver' in window && frostSurfaces.length) {
-    const surfaceObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) syncFrostSide(entry.target);
-    });
-    for (const el of frostSurfaces) surfaceObserver.observe(el);
-  }
 
   function applyLightProps(el, x, y) {
     const rect = el.getBoundingClientRect();
@@ -206,7 +187,7 @@
     }
 
     if (!reduceMotion.matches && !reduceTransparency.matches) {
-      const shimmerDeg = 121 + Math.sin(y * 0.0045) * 28;
+      const shimmerDeg = 135 + Math.sin(y * 0.0045) * 28;
       rootStyle.setProperty('--lg-scroll-angle', `${shimmerDeg.toFixed(1)}deg`);
     }
 
