@@ -14,7 +14,6 @@
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduceTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)');
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   const GLASS_VIEW_SELECTOR = '.apple-glass, .expo-glass-view, [data-glass-effect]';
   const INTERACTIVE_SELECTOR = '.apple-glass-interactive, [data-glass-interactive="true"]';
@@ -217,38 +216,36 @@
     mo.observe(document.body, { childList: true, subtree: true });
   }
 
-  if (finePointer.matches) {
-    document.addEventListener(
-      'pointermove',
-      (event) => {
-        if (reduceMotion.matches || reduceTransparency.matches) return;
-        const target = event.target instanceof Element ? event.target.closest(INTERACTIVE_SELECTOR) : null;
-        if (activeEl && activeEl !== target) {
-          if (activeEl.closest(CONTAINER_SELECTOR) !== target?.closest(CONTAINER_SELECTOR)) {
-            clearContainerPeers(activeEl);
-          } else {
-            clearLightProps(activeEl);
-          }
+  document.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerType === 'touch' || reduceMotion.matches || reduceTransparency.matches) return;
+      const target = event.target instanceof Element ? event.target.closest(INTERACTIVE_SELECTOR) : null;
+      if (activeEl && activeEl !== target) {
+        if (!target || activeEl.closest(CONTAINER_SELECTOR) !== target.closest(CONTAINER_SELECTOR)) {
+          clearContainerPeers(activeEl);
+        } else {
+          clearLightProps(activeEl);
         }
-        activeEl = target;
-        if (!activeEl) return;
-        lastPointerX = event.clientX;
-        lastPointerY = event.clientY;
-        if (!pointerRaf) pointerRaf = requestAnimationFrame(updateInteractiveLight);
-      },
-      { passive: true }
-    );
+      }
+      activeEl = target;
+      if (!activeEl) return;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      if (!pointerRaf) pointerRaf = requestAnimationFrame(updateInteractiveLight);
+    },
+    { passive: true }
+  );
 
-    document.addEventListener(
-      'pointerleave',
-      () => {
-        if (!activeEl) return;
-        clearContainerPeers(activeEl);
-        activeEl = null;
-      },
-      { passive: true }
-    );
-  }
+  document.addEventListener(
+    'pointerleave',
+    () => {
+      if (!activeEl) return;
+      clearContainerPeers(activeEl);
+      activeEl = null;
+    },
+    { passive: true }
+  );
 
   /* Interactive glass touch illumination & spring compression (UIGlassEffect.isInteractive) */
   document.addEventListener(
