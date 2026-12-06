@@ -1,9 +1,13 @@
 'use strict';
 
 /*
- * Luit Club — Apple Liquid Glass behaviour
- * Specular rim lighting for floating navigation controls and scroll-adaptive
- * minimization for the mobile bottom action dock (.tabBarMinimizeBehavior).
+ * Luit Club — expo-glass-effect Web Adapter
+ * Mirrors Expo's expo-glass-effect API and behavior on the web:
+ *   - GlassView styles: 'regular' | 'clear' | 'none' (+ animated config { style, animate, animationDuration })
+ *   - tintColor (--expo-glass-tint), isInteractive, colorScheme ('auto' | 'light' | 'dark')
+ *   - GlassContainer proximity coupling via spacing threshold (UIGlassContainerEffect behavior)
+ *   - isLiquidGlassAvailable() & isGlassEffectAPIAvailable()
+ *   - Adaptive scroll shimmer, brand collapse & mobile action dock minimization
  */
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -12,15 +16,126 @@
   const reduceTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
-  const interactiveSelector = '.apple-glass-interactive';
+  const GLASS_VIEW_SELECTOR = '.apple-glass, .expo-glass-view, [data-glass-effect]';
+  const INTERACTIVE_SELECTOR = '.apple-glass-interactive, [data-glass-interactive="true"]';
+  const CONTAINER_SELECTOR = '.apple-glass-container, [data-glass-container]';
+  const DEFAULT_CONTAINER_SPACING = 48;
+
   let activeEl = null;
   let lastPointerX = 0;
   let lastPointerY = 0;
   let pointerRaf = 0;
-
   let touchGlowTimer = 0;
 
-  function applyLightProps(el, x, y) {
+  function supportsBackdropFilter() {
+    if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return false;
+    return CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)');
+  }
+
+  function isGlassEffectAPIAvailable() {
+    return typeof window !== 'undefined' && typeof document !== 'undefined' && typeof CSS !== 'undefined';
+  }
+
+  function isLiquidGlassAvailable() {
+    return isGlassEffectAPIAvailable() && supportsBackdropFilter() && !reduceTransparency.matches;
+  }
+
+  function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function rectEdgeDistance(a, b) {
+    const dx = Math.max(0, b.left - a.right, a.left - b.right);
+    const dy = Math.max(0, b.top - a.bottom, a.top - b.bottom);
+    return Math.hypot(dx, dy);
+  }
+
+  function applyTintColor(el, color) {
+    if (!el) return;
+    const value = typeof color === 'string' ? color.trim() : '';
+    if (!value || value === 'none' || value === 'transparent') {
+      el.removeAttribute('data-glass-tint');
+      el.style.removeProperty('--expo-glass-tint');
+      return;
+    }
+    el.setAttribute('data-glass-tint', value);
+    el.style.setProperty('--expo-glass-tint', value);
+  }
+
+  function setStyle(el, styleOrConfig) {
+    if (!el) return;
+    let nextStyle = 'regular';
+    let animate = false;
+    let animationDuration = 0.35;
+
+    if (typeof styleOrConfig === 'string') {
+      nextStyle = styleOrConfig;
+    } else if (styleOrConfig && typeof styleOrConfig === 'object') {
+      nextStyle = styleOrConfig.style || 'regular';
+      animate = Boolean(styleOrConfig.animate);
+      if (typeof styleOrConfig.animationDuration === 'number' && styleOrConfig.animationDuration > 0) {
+        animationDuration = styleOrConfig.animationDuration;
+      }
+    }
+
+    if (nextStyle !== 'regular' && nextStyle !== 'clear' && nextStyle !== 'none') {
+      nextStyle = 'regular';
+    }
+
+    if (animate && !reduceMotion.matches) {
+      el.setAttribute('data-glass-animate', 'true');
+      el.style.setProperty('--expo-glass-duration', `${animationDuration}s`);
+    } else {
+      el.removeAttribute('data-glass-animate');
+      el.style.removeProperty('--expo-glass-duration');
+    }
+
+    el.setAttribute('data-glass-style', nextStyle);
+    el.classList.toggle('apple-glass-clear', nextStyle === 'clear');
+    el.classList.toggle('expo-glass-none', nextStyle === 'none');
+  }
+
+  function setInteractive(el, enabled) {
+    if (!el) return;
+    const isOn = Boolean(enabled);
+    el.setAttribute('data-glass-interactive', isOn ? 'true' : 'false');
+    el.classList.toggle('apple-glass-interactive', isOn);
+  }
+
+  function setColorScheme(el, scheme) {
+    if (!el) return;
+    const normalized = scheme === 'light' || scheme === 'dark' ? scheme : 'auto';
+    if (normalized === 'auto') {
+      el.removeAttribute('data-glass-scheme');
+    } else {
+      el.setAttribute('data-glass-scheme', normalized);
+    }
+  }
+
+  function hydrateGlassNode(el) {
+    if (!(el instanceof Element)) return;
+    if (el.hasAttribute('data-glass-tint')) {
+      applyTintColor(el, el.getAttribute('data-glass-tint'));
+    }
+    if (!el.hasAttribute('data-glass-style') && el.classList.contains('apple-glass')) {
+      el.setAttribute('data-glass-style', el.classList.contains('apple-glass-clear') ? 'clear' : 'regular');
+    }
+    if (el.getAttribute('data-glass-interactive') === 'true' && !el.classList.contains('apple-glass-interactive')) {
+      el.classList.add('apple-glass-interactive');
+    }
+  }
+
+  function hydrateAllGlass(root = document) {
+    if (!(root instanceof Document || root instanceof Element)) return;
+    if (root instanceof Element && root.matches(GLASS_VIEW_SELECTOR)) {
+      hydrateGlassNode(root);
+    }
+    for (const el of root.querySelectorAll(GLASS_VIEW_SELECTOR)) {
+      hydrateGlassNode(el);
+    }
+  }
+
+  function applyLightProps(el, x, y, proximity = 1) {
     const rect = el.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const relX = ((x - rect.left) / rect.width) * 100;
@@ -28,37 +143,78 @@
     const dx = x - (rect.left + rect.width * 0.5);
     const dy = y - (rect.top + rect.height * 0.5);
     const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-    el.style.setProperty('--lg-x', `${Math.max(0, Math.min(100, relX)).toFixed(1)}%`);
-    el.style.setProperty('--lg-y', `${Math.max(0, Math.min(100, relY)).toFixed(1)}%`);
+    el.style.setProperty('--lg-x', `${clamp(relX, 0, 100).toFixed(1)}%`);
+    el.style.setProperty('--lg-y', `${clamp(relY, 0, 100).toFixed(1)}%`);
     el.style.setProperty('--lg-angle', `${deg.toFixed(1)}deg`);
+    el.style.setProperty('--lg-proximity', clamp(proximity, 0, 1).toFixed(3));
   }
 
   function clearLightProps(el) {
     if (!el) return;
+    el.classList.remove('is-glass-neighbor');
     el.style.removeProperty('--lg-x');
     el.style.removeProperty('--lg-y');
     el.style.removeProperty('--lg-angle');
+    el.style.removeProperty('--lg-proximity');
+  }
+
+  function containerSpacingOf(container) {
+    if (!container) return DEFAULT_CONTAINER_SPACING;
+    const raw = Number(container.getAttribute('data-glass-spacing'));
+    return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_CONTAINER_SPACING;
   }
 
   function updateInteractiveLight() {
     pointerRaf = 0;
     if (!activeEl || reduceMotion.matches || reduceTransparency.matches) return;
-    applyLightProps(activeEl, lastPointerX, lastPointerY);
-    const group = activeEl.closest('.apple-glass-container');
-    if (group) {
-      for (const peer of group.querySelectorAll(interactiveSelector)) {
-        if (peer !== activeEl) applyLightProps(peer, lastPointerX, lastPointerY);
+    applyLightProps(activeEl, lastPointerX, lastPointerY, 1);
+
+    const group = activeEl.closest(CONTAINER_SELECTOR);
+    if (!group) return;
+
+    const spacing = containerSpacingOf(group);
+    const activeRect = activeEl.getBoundingClientRect();
+    const reach = Math.max(spacing * 2.5, 16);
+
+    for (const peer of group.querySelectorAll(GLASS_VIEW_SELECTOR)) {
+      if (peer === activeEl) continue;
+      if (peer.getAttribute('data-glass-style') === 'none' || peer.classList.contains('expo-glass-none')) {
+        clearLightProps(peer);
+        continue;
       }
+      const peerRect = peer.getBoundingClientRect();
+      if (!peerRect.width || !peerRect.height) continue;
+      const edgeGap = rectEdgeDistance(activeRect, peerRect);
+      if (spacing <= 0 || edgeGap > reach) {
+        clearLightProps(peer);
+        continue;
+      }
+      const proximity = clamp(1 - edgeGap / reach, 0, 1);
+      peer.classList.toggle('is-glass-neighbor', proximity > 0.08);
+      applyLightProps(peer, lastPointerX, lastPointerY, proximity);
     }
   }
 
   function clearContainerPeers(el) {
-    const group = el?.closest('.apple-glass-container');
+    const group = el?.closest(CONTAINER_SELECTOR);
     if (group) {
-      for (const peer of group.querySelectorAll(interactiveSelector)) clearLightProps(peer);
+      for (const peer of group.querySelectorAll(GLASS_VIEW_SELECTOR)) clearLightProps(peer);
     } else {
       clearLightProps(el);
     }
+  }
+
+  hydrateAllGlass(document);
+
+  if ('MutationObserver' in window && document.body) {
+    const mo = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        for (const node of m.addedNodes) {
+          if (node instanceof Element) hydrateAllGlass(node);
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
   }
 
   if (finePointer.matches) {
@@ -66,9 +222,9 @@
       'pointermove',
       (event) => {
         if (reduceMotion.matches || reduceTransparency.matches) return;
-        const target = event.target instanceof Element ? event.target.closest(interactiveSelector) : null;
+        const target = event.target instanceof Element ? event.target.closest(INTERACTIVE_SELECTOR) : null;
         if (activeEl && activeEl !== target) {
-          if (activeEl.closest('.apple-glass-container') !== target?.closest('.apple-glass-container')) {
+          if (activeEl.closest(CONTAINER_SELECTOR) !== target?.closest(CONTAINER_SELECTOR)) {
             clearContainerPeers(activeEl);
           } else {
             clearLightProps(activeEl);
@@ -94,12 +250,12 @@
     );
   }
 
-  /* Touch illumination & release bounce for mobile (.interactive() on touch) */
+  /* Interactive glass touch illumination & spring compression (UIGlassEffect.isInteractive) */
   document.addEventListener(
     'pointerdown',
     (event) => {
       if (event.pointerType === 'mouse' || reduceMotion.matches || reduceTransparency.matches) return;
-      const target = event.target instanceof Element ? event.target.closest(interactiveSelector) : null;
+      const target = event.target instanceof Element ? event.target.closest(INTERACTIVE_SELECTOR) : null;
       if (!target) return;
       clearTimeout(touchGlowTimer);
       activeEl = target;
@@ -125,7 +281,7 @@
   const rootStyle = document.documentElement.style;
   let lastY = window.scrollY || 0;
   let scrollAnchorY = lastY;
-  let lastDir = 0; // 1 = down, -1 = up
+  let lastDir = 0;
   let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
   let heroHeight = hero ? Math.max(hero.offsetHeight, 1) : window.innerHeight;
 
@@ -229,4 +385,31 @@
   }
 
   window.addEventListener('scroll', handleScroll, { passive: true });
+
+  window.ExpoGlassEffect = {
+    isLiquidGlassAvailable,
+    isGlassEffectAPIAvailable,
+    setStyle,
+    setTintColor: applyTintColor,
+    setInteractive,
+    setColorScheme,
+    applyGlassView(el, options = {}) {
+      if (!el) return;
+      el.classList.add('apple-glass', 'expo-glass-view');
+      el.setAttribute('data-glass-effect', '');
+      if (options.glassEffectStyle !== undefined) setStyle(el, options.glassEffectStyle);
+      if (options.tintColor !== undefined) applyTintColor(el, options.tintColor);
+      if (options.isInteractive !== undefined) setInteractive(el, options.isInteractive);
+      if (options.colorScheme !== undefined) setColorScheme(el, options.colorScheme);
+    },
+    attachContainer(el, options = {}) {
+      if (!el) return;
+      el.classList.add('apple-glass-container', 'expo-glass-container');
+      el.setAttribute('data-glass-container', '');
+      if (typeof options.spacing === 'number') {
+        el.setAttribute('data-glass-spacing', String(options.spacing));
+      }
+      hydrateAllGlass(el);
+    },
+  };
 })();

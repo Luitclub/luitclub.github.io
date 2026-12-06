@@ -438,12 +438,16 @@ body.subpage::before {
   );
 }
 
-/* Shared container so sibling glass pills never nest backdrop-filter */
-.apple-glass-container {
+/* Shared container so sibling glass pills never nest backdrop-filter (GlassContainer) */
+.apple-glass-container,
+.expo-glass-container,
+[data-glass-container] {
   isolation: isolate;
 }
 
-.apple-glass {
+.apple-glass,
+.expo-glass-view {
+  --expo-glass-duration: 0.35s;
   position: relative;
   isolation: isolate;
   border-radius: 9999px;
@@ -459,12 +463,14 @@ body.subpage::before {
     inset 0 -1px 0 0 rgba(255, 255, 255, 0.16),
     inset 0 0 22px rgba(255, 255, 255, 0.08);
 }
-.apple-glass:not(.apple-glass-prominent) {
+.apple-glass:not(.apple-glass-prominent),
+.expo-glass-view:not(.apple-glass-prominent) {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
 }
 
 /* Luminous icy edge catchlight rim (specular refraction arc) */
-.apple-glass::before {
+.apple-glass::before,
+.expo-glass-view::before {
   content: "";
   position: absolute;
   inset: -1px;
@@ -486,12 +492,64 @@ body.subpage::before {
   mask-composite: exclude;
 }
 
-/* Translucent frost veil variant over media-rich hero video/halftone/photos */
-.apple-glass-clear {
+/* Translucent clear glass variant (glassEffectStyle="clear") */
+.apple-glass-clear,
+[data-glass-style="clear"] {
   background-color: rgba(14, 18, 26, 0.16);
   background-image: var(--lg-frost-clear-bg);
   -webkit-backdrop-filter: blur(18px) saturate(170%) brightness(1.04) contrast(1.03);
   backdrop-filter: blur(18px) saturate(170%) brightness(1.04) contrast(1.03);
+}
+
+/* Disabled glass style variant (glassEffectStyle="none") */
+.expo-glass-none,
+[data-glass-style="none"] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+.expo-glass-none::before,
+[data-glass-style="none"]::before {
+  opacity: 0;
+}
+
+/* Animated style transitions (glassEffectStyle: { style, animate, animationDuration }) */
+[data-glass-animate="true"] {
+  transition:
+    -webkit-backdrop-filter var(--expo-glass-duration, 0.35s) var(--lg-spring),
+    backdrop-filter var(--expo-glass-duration, 0.35s) var(--lg-spring),
+    background-color var(--expo-glass-duration, 0.35s) ease,
+    border-color var(--expo-glass-duration, 0.35s) ease,
+    box-shadow var(--expo-glass-duration, 0.35s) ease,
+    transform 0.36s var(--lg-spring);
+}
+[data-glass-animate="true"]::before {
+  transition: opacity var(--expo-glass-duration, 0.35s) ease;
+}
+
+/* Custom tintColor blending via CSS color-mix (expo-glass-effect tintColor) */
+@supports (color: color-mix(in srgb, white, black)) {
+  [data-glass-tint]:not(.apple-glass-prominent) {
+    background-color: color-mix(in srgb, var(--expo-glass-tint) 18%, rgba(16, 20, 28, 0.22));
+    border-color: color-mix(in srgb, var(--expo-glass-tint) 36%, rgba(255, 255, 255, 0.22));
+  }
+}
+
+/* Explicit colorScheme overrides ('light' | 'dark' | 'auto') */
+[data-glass-scheme="light"]:not(.apple-glass-prominent) {
+  background-color: rgba(255, 255, 255, 0.34);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(242, 246, 255, 0.24) 100%);
+  border-color: rgba(255, 255, 255, 0.56);
+  color: #10141c;
+  text-shadow: none;
+}
+[data-glass-scheme="dark"]:not(.apple-glass-prominent) {
+  background-color: rgba(12, 16, 24, 0.42);
+  border-color: rgba(255, 255, 255, 0.20);
 }
 
 /* Prominent tinted glass CTA (.buttonStyle(.glassProminent)) */
@@ -519,8 +577,9 @@ body.subpage::before {
   );
 }
 
-/* Interactive frost spring physics + pointer/touch specular pool (.glassEffect(.regular.interactive())) */
-.apple-glass-interactive {
+/* Interactive frost spring physics + pointer/touch specular pool + GlassContainer proximity coupling */
+.apple-glass-interactive,
+[data-glass-interactive="true"] {
   overflow: hidden;
   transition:
     transform 0.36s var(--lg-spring),
@@ -528,7 +587,10 @@ body.subpage::before {
     background-color 0.2s ease,
     border-color 0.2s ease;
 }
-.apple-glass-interactive::after {
+.apple-glass-interactive::after,
+[data-glass-interactive="true"]::after,
+.expo-glass-container .apple-glass::after,
+[data-glass-container] .apple-glass::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -544,23 +606,36 @@ body.subpage::before {
     transparent 74%
   );
 }
-.apple-glass-interactive > * {
+.apple-glass.is-glass-neighbor::after {
+  opacity: calc(var(--lg-proximity, 0) * 0.56);
+}
+@supports (color: color-mix(in srgb, white, black)) {
+  .apple-glass.is-glass-neighbor:not(.apple-glass-prominent) {
+    border-color: color-mix(in srgb, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.44) calc(var(--lg-proximity, 0) * 65%));
+  }
+}
+.apple-glass-interactive > *,
+[data-glass-interactive="true"] > * {
   position: relative;
   z-index: 2;
 }
 @media (hover: hover) and (pointer: fine) {
-  .apple-glass-interactive:hover {
+  .apple-glass-interactive:hover,
+  [data-glass-interactive="true"]:hover {
     transform: translateY(-1px) scale(1.028);
     border-color: rgba(255, 255, 255, 0.38);
   }
-  .apple-glass-interactive:hover::after {
+  .apple-glass-interactive:hover::after,
+  [data-glass-interactive="true"]:hover::after {
     opacity: 1;
   }
 }
-.apple-glass-interactive.is-touched::after {
+.apple-glass-interactive.is-touched::after,
+[data-glass-interactive="true"].is-touched::after {
   opacity: 1;
 }
-.apple-glass-interactive:active {
+.apple-glass-interactive:active,
+[data-glass-interactive="true"]:active {
   transform: scale(0.955);
   transition-duration: 0.1s;
 }
@@ -1113,7 +1188,9 @@ html:has(.registration-popup[open]) { overflow: hidden; }
 /* ---------- Accessibility: Reduced Transparency / Increased Contrast / Reduced Motion ---------- */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .apple-glass,
+  .expo-glass-view,
   .apple-glass-clear,
+  [data-glass-style="clear"],
   .site-header .main-nav,
   .mobile-register.apple-glass,
   .run-visual figcaption.apple-glass-badge,
@@ -1140,7 +1217,9 @@ html:has(.registration-popup[open]) { overflow: hidden; }
     background: var(--brand);
   }
   .apple-glass::before,
-  .apple-glass::after {
+  .apple-glass::after,
+  .expo-glass-view::before,
+  .expo-glass-view::after {
     display: none;
   }
 }
@@ -1154,6 +1233,10 @@ html:has(.registration-popup[open]) { overflow: hidden; }
   }
   .apple-glass-interactive,
   .apple-glass-interactive::after,
+  [data-glass-interactive="true"],
+  [data-glass-interactive="true"]::after,
+  [data-glass-animate="true"],
+  [data-glass-animate="true"]::before,
   .mobile-register.apple-glass,
   .site-header .brand.apple-glass,
   .site-header .brand.apple-glass .brand-wordmark,
