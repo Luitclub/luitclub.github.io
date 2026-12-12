@@ -201,10 +201,12 @@ function createMockEnv({ password = 'OldStrongPassword!2026', turnstileSecret = 
       return { success: true };
     }
 
+    if (/^(INSERT INTO passkey_requests|DELETE FROM passkey)/.test(s)) return { success: true };
     throw new Error(`Unhandled mock SQL: ${s}`);
   }
 
   const DB = {
+    async batch(statements) { return Promise.all(statements.map(statement => statement.run())); },
     prepare(sql) {
       let bound = [];
       const stmt = {

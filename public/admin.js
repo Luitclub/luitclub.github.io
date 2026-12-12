@@ -121,10 +121,47 @@
     }
   }
 
+  async function wireFingerprint(registering) {
+    const id = registering ? 'fingerprint-add' : 'fingerprint-login';
+    const button = $(id);
+    const wrapper = $(id + '-wrap');
+    const sdk = window.Fingerprint;
+    if (!button || !sdk || !await sdk.isFingerprintAvailable()) return;
+    wrapper.hidden = false;
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      const token = getAuthToken();
+      const options = {
+        endpointUrl: API_BASE + '/api/fingerprint',
+        headers: token ? { Authorization: 'Bearer ' + token } : {},
+      };
+      try {
+        if (registering) {
+          await sdk.registerFingerprint('admin', options);
+          showStatus('Passkey added. You can still sign in with your password.');
+        } else {
+          const result = await sdk.loginWithFingerprint('admin', options);
+          if (result.token) setAuthToken(result.token);
+          state.signedIn = true;
+          renderDashboard();
+        }
+      } catch (err) {
+        if (registering) showStatus(err.message || 'Unable to add a passkey.');
+        else if ($('login-error')) {
+          $('login-error').textContent = 'Passkey sign-in failed or was cancelled. Try again or use your password.';
+          $('login-error').hidden = false;
+        }
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   function renderLogin(message = '') {
     state.signedIn = false;
     root.innerHTML = '';
     root.appendChild($('tpl-login').content.cloneNode(true));
+    wireFingerprint(false);
     const form = $('login-form');
     const input = $('admin-password');
     const error = $('login-error');
@@ -196,6 +233,7 @@
   /* ------------------------------------------------------------------ */
 
   function wireDashboard() {
+    wireFingerprint(true);
     $('tab-registrations').addEventListener('click', () => selectTab('registrations'));
     $('tab-posts').addEventListener('click', () => selectTab('posts'));
 

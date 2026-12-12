@@ -1,7 +1,10 @@
+import { generateRegistrationOptions, generateAuthenticationOptions,
+  verifyRegistrationResponse, verifyAuthenticationResponse } from '@simplewebauthn/server';
+
 /*
  * Luit Club — Cloudflare Worker + D1 + KV backend + Static Assets
  * Hardened production backend preserving CORS, public API contracts, SEO, and
- * unchanged admin UI/login flow.
+ * password and passkey sign-in.
  */
 
 const SESSION_COOKIE = 'luit_session';
@@ -282,6 +285,9 @@ async function ensureSchema(env) {
     await env.DB.prepare(
       'CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT PRIMARY KEY, first_at INTEGER NOT NULL, count INTEGER NOT NULL)'
     ).run();
+
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, origin TEXT, public_key BLOB, counter INTEGER)').run();
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS passkey_requests (id TEXT PRIMARY KEY, action TEXT, origin TEXT, owner TEXT, challenge TEXT, expiry INTEGER)').run();
 
     const colsInfo = await env.DB.prepare('PRAGMA table_info(registrations)').all();
     const existingCols = new Set((colsInfo?.results || []).map((c) => c.name));
@@ -820,6 +826,89 @@ async function isLockedKey(env, key, t) {
 /* API Router                                                         */
 /* ------------------------------------------------------------------ */
 
+async function signIn(request, env, passwordLogin) {
+  const t = now();
+  const oldToken = getTokenFromRequest(request);
+  if (oldToken) await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(oldToken).run();
+  await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t).run();
+
+  const token = await createSession(env);
+  if (passwordLogin) {
+    await env.DB.prepare("INSERT INTO passkey_requests VALUES (?, 'password', '', '', '', ?)")
+      .bind(token, t + 300000).run();
+  }
+  const origin = request.headers.get('Origin');
+  const payload = origin === ALLOWED_ORIGIN ? { verified: true, signedIn: true, token } : { verified: true, signedIn: true };
+  return jsonResponse(request, 200, payload, {
+    'Set-Cookie': sessionCookieHeader(token, Math.floor(SESSION_TTL_MS / 1000)),
+  });
+}
+
+async function fingerprint(request, env, action, phase) {
+  const origin = request.headers.get('Origin');
+  const fail = (status = 401, error = 'Passkey verification failed. Please use your password.') =>
+    jsonResponse(request, status, { error });
+  if (origin !== ALLOWED_ORIGIN && origin !== 'https://luit-club.gahorimangho.workers.dev') return fail(403);
+  const rpID = new URL(origin).hostname;
+  const ip = await sha256Hex(request.headers.get('CF-Connecting-IP') || 'unknown');
+  if (await hitRateLimit(env, 'passkey:' + ip, 60000) > 30) return fail(429, 'Please wait a minute and retry.');
+  const db = env.DB;
+  const registering = action === 'register';
+  let owner = '';
+  if (registering) {
+    const session = await getSession(request, env);
+    if (!session || session.created_at < now() - 300000 ||
+        !await db.prepare("SELECT id FROM passkey_requests WHERE id = ? AND action = 'password' AND expiry > ?")
+          .bind(session.token, now()).first()) {
+      return fail(403, 'Sign out and sign in with your password before adding a passkey.');
+    }
+    owner = session.token;
+  }
+  const body = await readJson(request, 65536);
+  if (body.username !== 'admin') return fail(400);
+  if (phase === 'start') {
+    await db.prepare('DELETE FROM passkey_requests WHERE expiry <= ?').bind(now()).run();
+    const options = registering
+      ? await generateRegistrationOptions({
+          rpID, rpName: 'Luit Club', userName: 'admin', userID: new TextEncoder().encode('luit-organiser'),
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'required' },
+          excludeCredentials: (await db.prepare('SELECT id FROM passkeys WHERE origin = ?').bind(origin).all()).results,
+        })
+      : await generateAuthenticationOptions({ rpID, userVerification: 'required' });
+    const challengeId = crypto.randomUUID();
+    await db.prepare('INSERT INTO passkey_requests VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(challengeId, action, origin, owner, options.challenge, now() + 120000).run();
+    return jsonResponse(request, 200, { options, challengeId });
+  }
+  const { response, challengeId } = body;
+  if (typeof challengeId !== 'string' || typeof response?.id !== 'string') return fail(400);
+  const pending = await db.prepare(`DELETE FROM passkey_requests WHERE id = ? AND action = ?
+    AND origin = ? AND owner = ? AND expiry > ? RETURNING challenge`)
+    .bind(challengeId, action, origin, owner, now()).first();
+  if (!pending) return fail();
+  const checks = { response, expectedOrigin: origin, expectedRPID: rpID,
+    expectedChallenge: pending.challenge, requireUserVerification: true };
+  if (registering) {
+    const result = await verifyRegistrationResponse(checks).catch(() => null);
+    if (!result?.verified) return fail();
+    const { id, publicKey, counter } = result.registrationInfo.credential;
+    const saved = await db.prepare(`INSERT OR IGNORE INTO passkeys SELECT ?, ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM sessions WHERE token = ? AND expires_at > ?)`)
+      .bind(id, origin, publicKey, counter, owner, now()).run();
+    return saved.meta.changes ? jsonResponse(request, 200, { verified: true }) : fail();
+  }
+  const key = await db.prepare('SELECT * FROM passkeys WHERE id = ? AND origin = ?').bind(response.id, origin).first();
+  if (!key) return fail();
+  const result = await verifyAuthenticationResponse({ ...checks,
+    credential: { id: key.id, publicKey: new Uint8Array(key.public_key), counter: key.counter },
+  }).catch(() => null);
+  if (!result?.verified) return fail();
+  const updated = await db.prepare('UPDATE passkeys SET counter = ? WHERE id = ? AND counter = ?')
+    .bind(result.authenticationInfo.newCounter, key.id, key.counter).run();
+  if (!updated.meta.changes) return fail();
+  return signIn(request, env, false);
+}
+
 async function handleApi(request, env, url, ctx) {
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
   const method = request.method;
@@ -954,6 +1043,9 @@ async function handleApi(request, env, url, ctx) {
     return jsonResponse(request, 200, publicRegistration(reg));
   }
 
+  const route = pathname.match(/^\/api\/fingerprint\/(register|login)\/(start|finish)$/);
+  if (route && method === 'POST') return fingerprint(request, env, route[1], route[2]);
+
   /* Admin session check */
   if (pathname === '/api/admin/session' && method === 'GET') {
     const session = await getSession(request, env);
@@ -1028,16 +1120,7 @@ async function handleApi(request, env, url, ctx) {
     }
 
     await env.DB.prepare('DELETE FROM login_attempts WHERE ip IN (?, ?)').bind(ipKey, acctKey).run();
-    const oldToken = getTokenFromRequest(request);
-    if (oldToken) await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(oldToken).run();
-    await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(t).run();
-
-    const token = await createSession(env);
-    const origin = request.headers.get('Origin');
-    const payload = origin === ALLOWED_ORIGIN ? { signedIn: true, token } : { signedIn: true };
-    return jsonResponse(request, 200, payload, {
-      'Set-Cookie': sessionCookieHeader(token, Math.floor(SESSION_TTL_MS / 1000)),
-    });
+    return signIn(request, env, true);
   }
 
   if (pathname === '/api/admin/logout' && method === 'POST') {
@@ -1074,11 +1157,14 @@ async function handleApi(request, env, url, ctx) {
     }
 
     const { salt, hash } = await hashPassword(newPassword, env);
-    await env.DB.prepare('UPDATE settings SET salt = ?, hash = ?, password_updated_at = ? WHERE id = 1')
-      .bind(salt, hash, now())
-      .run();
-    // Full session revocation across all clients and tokens
-    await env.DB.prepare('DELETE FROM sessions').run();
+    // Change the password and revoke every sign-in method atomically.
+    await env.DB.batch([
+      env.DB.prepare('UPDATE settings SET salt = ?, hash = ?, password_updated_at = ? WHERE id = 1')
+        .bind(salt, hash, now()),
+      env.DB.prepare('DELETE FROM sessions'),
+      env.DB.prepare('DELETE FROM passkeys'),
+      env.DB.prepare('DELETE FROM passkey_requests'),
+    ]);
     return jsonResponse(
       request,
       200,

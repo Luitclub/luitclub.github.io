@@ -1,0 +1,20 @@
+{
+  "name": "luit-club",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Luit Club organiser dashboard and website",
+  "main": "server.js",
+  "scripts": {
+    "build:fingerprint": "esbuild ez-fingerprint/client --bundle --minify --global-name=Fingerprint --outfile=public/fingerprint.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^14.2.0",
+    "ez-fingerprint": "^1.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

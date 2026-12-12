@@ -53,3 +53,16 @@ GitHub Pages does not process [`public/_headers`](public/_headers). The static s
 4. In **Workers & Pages → `luit-club` → Settings → Triggers / Routes**, bind `api.luitclub.in/*` (or route `/api/*`, `/uploads/*` on `luitclub.in/*`) to the Worker, then update `ALLOWED_ORIGIN` in `worker.js` + `API_BASE` in `public/*.js` to match the custom domain (`sitemap.xml` & `<link rel="canonical">` updated at switch time).
 5. Enable **2FA / Passkeys** on both the **GitHub account** and **Cloudflare account** dashboards.
 
+
+## Organiser sign-in
+
+Sign in at /admin with the password. Within five minutes, select **Add fingerprint / passkey** and complete the device prompt. Sign in on the same hostname next time. The device may offer a fingerprint, face scan or PIN. Changing the password revokes all passkeys and sessions.
+
+The browser bundle uses [ez-fingerprint](https://github.com/nittinbhagaaat/ez-fingerprint). The Worker implements its API with SimpleWebAuthn and creates the D1 tables automatically. GitHub Pages serves the checked-in bundle. Use Node 24 and pnpm 12 to rebuild and test.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build:fingerprint
+node tests/passkey.test.mjs
+node tests/security.test.mjs
+```
