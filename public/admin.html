@@ -95,6 +95,12 @@
         </div>
       </div>
 
+      <p class="status-message" id="passkey-status" role="status" hidden></p>
+      <form class="password-form" id="passkey-confirm" hidden>
+        <label for="passkey-password">Confirm your admin password to add a passkey</label>
+        <input id="passkey-password" type="password" autocomplete="current-password" required maxlength="128" />
+        <button type="submit" class="button primary">Confirm password</button>
+      </form>
       <p class="status-message" id="dashboard-status" role="status" hidden></p>
 
       <div class="admin-tabs" role="tablist" aria-label="Dashboard sections">
@@ -356,6 +362,6 @@
 
   <script src="/expo-glass-effect.js?v=2" defer></script>
   <script src="/fingerprint.js" defer></script>
-  <script src="/admin.js" defer></script>
+  <script src="/admin.js?v=passkey2" defer></script>
 </body>
 </html>

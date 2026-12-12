@@ -121,15 +121,58 @@
     }
   }
 
+  async function passwordLogin(input) {
+    const res = await apiFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: input.value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Sign-in failed.');
+    if (data.token) setAuthToken(data.token);
+  }
+
   async function wireFingerprint(registering) {
     const id = registering ? 'fingerprint-add' : 'fingerprint-login';
     const button = $(id);
     const wrapper = $(id + '-wrap');
     const sdk = window.Fingerprint;
-    if (!button || !sdk || !await sdk.isFingerprintAvailable()) return;
+    if (!button) return;
+    const status = $(registering ? 'passkey-status' : 'login-error');
+    const report = message => {
+      status.textContent = message;
+      status.hidden = false;
+    };
+    if (!sdk || !await sdk.isFingerprintAvailable()) {
+      if (registering) report('Passkeys are unavailable here. Open this page directly in Chrome or Safari with a device screen lock enabled.');
+      return;
+    }
+    const form = $('passkey-confirm');
+    if (registering) {
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = $('passkey-password');
+        const submit = form.querySelector('button');
+        if (submit.disabled) return;
+        submit.disabled = true;
+        try {
+          await passwordLogin(input);
+          form.hidden = true;
+          button.disabled = false;
+          report('Password confirmed. Tap Add fingerprint / passkey again.');
+          button.focus();
+        } catch (err) {
+          report(err.message);
+        } finally {
+          input.value = '';
+          submit.disabled = false;
+        }
+      });
+    }
     wrapper.hidden = false;
     button.addEventListener('click', async () => {
       button.disabled = true;
+      report('Waiting for your device…');
       const token = getAuthToken();
       const options = {
         endpointUrl: API_BASE + '/api/fingerprint',
@@ -138,7 +181,7 @@
       try {
         if (registering) {
           await sdk.registerFingerprint('admin', options);
-          showStatus('Passkey added. You can still sign in with your password.');
+          report('Passkey added. You can still sign in with your password.');
         } else {
           const result = await sdk.loginWithFingerprint('admin', options);
           if (result.token) setAuthToken(result.token);
@@ -146,13 +189,15 @@
           renderDashboard();
         }
       } catch (err) {
-        if (registering) showStatus(err.message || 'Unable to add a passkey.');
-        else if ($('login-error')) {
-          $('login-error').textContent = 'Passkey sign-in failed or was cancelled. Try again or use your password.';
-          $('login-error').hidden = false;
+        if (registering && err.statusCode === 403) {
+          report('For security, confirm your password to continue.');
+          form.hidden = false;
+          $('passkey-password').focus();
+        } else {
+          report(err.message || 'Passkey verification failed. Please try again.');
         }
       } finally {
-        button.disabled = false;
+        button.disabled = registering && !form.hidden;
       }
     });
   }
@@ -188,14 +233,7 @@
       button.disabled = true;
       button.innerHTML = '<span class="spinner" aria-hidden="true"></span> Signing in…';
       try {
-        const res = await apiFetch('/api/admin/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password: input.value }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Sign-in failed.');
-        if (data.token) setAuthToken(data.token);
+        await passwordLogin(input);
         state.signedIn = true;
         input.value = '';
         renderDashboard();
