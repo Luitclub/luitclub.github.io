@@ -169,6 +169,8 @@
         }
       });
     }
+    const deviceKey = 'luit_passkey_id';
+    let compatibility = false;
     wrapper.hidden = false;
     button.addEventListener('click', async () => {
       button.disabled = true;
@@ -180,16 +182,41 @@
       };
       try {
         if (registering) {
-          await sdk.registerFingerprint('admin', options);
+          if (compatibility) options.headers['X-Passkey-Device'] = 'create';
+          const result = await sdk.registerFingerprint('admin', options);
+          try {
+            if (compatibility && result?.credentialId) localStorage.setItem(deviceKey, result.credentialId);
+            else localStorage.removeItem(deviceKey);
+          } catch {
+            if (compatibility) {
+              report('Credential created, but this browser cannot remember its ID. Keep your password available.');
+              return;
+            }
+          }
           report('Passkey added. You can still sign in with your password.');
+          button.textContent = 'Passkey added';
+          wrapper.hidden = true;
         } else {
+          try {
+            const id = localStorage.getItem(deviceKey);
+            if (id) options.headers['X-Passkey-Device'] = id;
+          } catch {}
           const result = await sdk.loginWithFingerprint('admin', options);
           if (result.token) setAuthToken(result.token);
           state.signedIn = true;
           renderDashboard();
         }
       } catch (err) {
-        if (registering && err.statusCode === 403) {
+        const providerError = /credential manager/i.test(err.message) ||
+          err.cause?.code === 'ERROR_AUTHENTICATOR_GENERAL_ERROR' ||
+          err.cause?.name === 'UnknownError' || err.name === 'UnknownError';
+        if (registering && providerError && !compatibility) {
+          compatibility = true;
+          button.textContent = 'Retry with device lock';
+          report('Chrome could not save a passkey. Tap Retry with device lock to try another setup method on this browser.');
+        } else if (providerError) {
+          report('Your credential manager could not finish. Check your screen lock and preferred passkey provider in device settings, or use your password.');
+        } else if (registering && err.statusCode === 403) {
           report('For security, confirm your password to continue.');
           form.hidden = false;
           $('passkey-password').focus();

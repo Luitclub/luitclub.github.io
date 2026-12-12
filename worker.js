@@ -235,7 +235,7 @@ function corsHeaders(request) {
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, HEAD, POST, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Passkey-Device',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -868,13 +868,24 @@ async function fingerprint(request, env, action, phase) {
   if (body.username !== 'admin') return fail(400);
   if (phase === 'start') {
     await db.prepare('DELETE FROM passkey_requests WHERE expiry <= ?').bind(now()).run();
+    // A device credential may need its public ID supplied on subsequent logins.
+    // The browser's hint never replaces signature, origin or verification checks.
+    const device = request.headers.get('X-Passkey-Device');
+    const compatibility = registering && device === 'create';
+    const allowCredentials = device && /^[A-Za-z0-9_-]{1,1400}$/.test(device)
+      ? [{ id: device, transports: ['internal'] }] : undefined;
     const options = registering
       ? await generateRegistrationOptions({
           rpID, rpName: 'Luit Club', userName: 'admin', userID: new TextEncoder().encode('luit-organiser'),
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'required' },
+          userDisplayName: 'Luit Club organiser',
+          supportedAlgorithmIDs: [-7, -257],
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform', userVerification: 'required',
+            residentKey: compatibility ? 'discouraged' : 'required',
+          },
           excludeCredentials: (await db.prepare('SELECT id FROM passkeys WHERE origin = ?').bind(origin).all()).results,
         })
-      : await generateAuthenticationOptions({ rpID, userVerification: 'required' });
+      : await generateAuthenticationOptions({ rpID, userVerification: 'required', allowCredentials });
     const challengeId = crypto.randomUUID();
     await db.prepare('INSERT INTO passkey_requests VALUES (?, ?, ?, ?, ?, ?)')
       .bind(challengeId, action, origin, owner, options.challenge, now() + 120000).run();
@@ -895,7 +906,7 @@ async function fingerprint(request, env, action, phase) {
     const saved = await db.prepare(`INSERT OR IGNORE INTO passkeys SELECT ?, ?, ?, ?
       WHERE EXISTS (SELECT 1 FROM sessions WHERE token = ? AND expires_at > ?)`)
       .bind(id, origin, publicKey, counter, owner, now()).run();
-    return saved.meta.changes ? jsonResponse(request, 200, { verified: true }) : fail();
+    return saved.meta.changes ? jsonResponse(request, 200, { verified: true, credentialId: id }) : fail();
   }
   const key = await db.prepare('SELECT * FROM passkeys WHERE id = ? AND origin = ?').bind(response.id, origin).first();
   if (!key) return fail();

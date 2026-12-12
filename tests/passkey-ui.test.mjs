@@ -17,7 +17,7 @@ const sdk = {
   },
 };
 const context = vm.createContext({
-  $, window: { Fingerprint: sdk }, API_BASE: '', getAuthToken: () => token,
+  $, localStorage: { removeItem() {}, setItem(key, value) { token = value; } }, window: { Fingerprint: sdk }, API_BASE: '', getAuthToken: () => token,
   setAuthToken: value => token = value,
   apiFetch: async () => Response.json({ token: 'fresh' }),
 });
@@ -33,3 +33,14 @@ assert.equal(button.disabled, false);
 await button.click();
 assert.match($('passkey-status').textContent, /Passkey added/);
 console.log('Passkey confirmation and retry passed');
+
+sdk.registerFingerprint = async (_, options) => {
+  if (options.headers['X-Passkey-Device'] === 'create') return { credentialId: 'device-id' };
+  throw new Error('An unknown error occurred while talking to the credential manager.');
+};
+await vm.runInContext('wireFingerprint(true)', context);
+await button.click();
+assert.equal(button.textContent, 'Retry with device lock');
+await button.click();
+assert.equal(token, 'device-id');
+console.log('Credential manager retry passed');

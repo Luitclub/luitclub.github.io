@@ -17,9 +17,9 @@ const DB = { prepare(sql) {
 } };
 const origin = 'https://luitclub.github.io';
 const token = 'a'.repeat(64);
-async function post(path, data = {}, bearer = '', site = origin) {
+async function post(path, data = {}, bearer = '', site = origin, device = '') {
   return worker.fetch(new Request('https://luit-club.gahorimangho.workers.dev/api/fingerprint/' + path, {
-    method: 'POST', headers: { Origin: site, Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
+    method: 'POST', headers: { Origin: site, 'X-Passkey-Device': device, Authorization: 'Bearer ' + bearer, 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: 'admin', ...data }),
   }), { DB });
 }
@@ -39,7 +39,11 @@ const id = randomBytes(32);
 const base = { id: encode(id), rawId: encode(id), type: 'public-key', clientExtensionResults: {} };
 const rp = hash(new URL(origin).hostname);
 const client = (type, options) => Buffer.from(JSON.stringify({ type, challenge: options.challenge, origin }));
-const reg = await (await post('register/start', {}, token)).json();
+const standard = await (await post('register/start', {}, token)).json();
+assert.equal(standard.options.authenticatorSelection.residentKey, 'required');
+const reg = await (await post('register/start', {}, token, origin, 'create')).json();
+assert.equal(reg.options.authenticatorSelection.residentKey, 'discouraged');
+assert.equal(reg.options.authenticatorSelection.userVerification, 'required');
 const authData = Buffer.concat([rp, hex('4500000000'), Buffer.alloc(16), hex('0020'), id,
   hex('a5010203262001215820'), Buffer.from(x,'base64url'), hex('225820'), Buffer.from(y,'base64url')]);
 const attestation = Buffer.concat([hex('a363666d74646e6f6e656761747453746d74a068617574684461746158'), Buffer.of(authData.length), authData]);
@@ -47,7 +51,10 @@ const enrolled = await post('register/finish', { challengeId: reg.challengeId, r
   clientDataJSON: encode(client('webauthn.create', reg.options)), attestationObject: encode(attestation), transports: ['internal'],
 } } }, token);
 assert.equal(enrolled.status, 200);
-const login = await (await post('login/start')).json();
+const { credentialId } = await enrolled.json();
+assert.equal(credentialId, encode(id));
+const login = await (await post('login/start', {}, '', origin, credentialId)).json();
+assert.equal(login.options.allowCredentials[0].id, credentialId);
 const json = client('webauthn.get', login.options);
 const auth = Buffer.concat([rp, hex('0500000001')]);
 const assertion = { challengeId: login.challengeId, response: { ...base, response: {
