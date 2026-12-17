@@ -454,9 +454,28 @@ console.log('3. Running full Worker tests (Headers, HEAD, Turnstile, Rate limits
       }
     }
 
-    const res404 = await worker.fetch(new Request('https://luitclub.github.io/not-a-real-route'), env, ctx);
-    assert.equal(res404.status, 404);
-    assert.match(await res404.text(), /Page not found/);
+    const notFoundHtml = fs.readFileSync(path.join(PUBLIC, '404.html'), 'utf8');
+    assert.match(notFoundHtml, /Page not found/);
+    assert.match(notFoundHtml, /name="robots" content="noindex, nofollow"/);
+    // Error pages can be served from a URL at any depth.
+    for (const [, ref] of notFoundHtml.matchAll(/<(?:img|link|script)\b[^>]*?\b(?:src|href)="([^"]+)"/g)) {
+      assert.ok(ref.startsWith('/'), `404 asset must be root-relative: ${ref}`);
+      const asset = path.join(PUBLIC, ref.split('?')[0]);
+      assert.ok(fs.statSync(asset).isFile(), `Missing 404 asset: ${ref}`);
+    }
+    for (const p of ['/not-a-real-route', '/runs/old.html', '/season.1/missing/']) {
+      const url = new URL(p, 'https://luitclub.github.io');
+      for (const method of ['GET', 'HEAD']) {
+        const missing = await worker.fetch(new Request(url, { method }), env, ctx);
+        assert.equal(missing.status, 404, `${method} ${p}`);
+        assert.match(missing.headers.get('Content-Type'), /^text\/html/, p);
+        assert.equal(missing.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+        assert.equal(await missing.text(), method === 'HEAD' ? '' : notFoundHtml);
+      }
+    }
+    const missingScript = await worker.fetch(new Request('https://luitclub.github.io/missing.js'), env, ctx);
+    assert.equal(missingScript.status, 404);
+    assert.doesNotMatch(missingScript.headers.get('Content-Type'), /text\/html/);
 
     const headPosts = await worker.fetch(
       new Request('https://luit-club.gahorimangho.workers.dev/api/posts', { method: 'HEAD', headers: { Origin: 'https://luitclub.github.io' } }),

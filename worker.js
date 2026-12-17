@@ -1486,30 +1486,27 @@ export default {
       }
 
       const assetRes = await env.ASSETS.fetch(request);
-      if (assetRes.status === 404 && !pathname.includes('.')) {
-        const notFoundUrl = new URL('/404.html', url.origin);
-        const notFoundAsset = await env.ASSETS.fetch(new Request(notFoundUrl, { method: request.method }));
-        if (notFoundAsset.ok) {
-          const nfHeaders = new Headers(notFoundAsset.headers);
-          applySecurityHeaders(nfHeaders, pathname, url);
-          nfHeaders.set('X-Robots-Tag', 'noindex, nofollow');
-          if (request.method === 'HEAD') {
-            notFoundAsset.body?.cancel?.();
-            assetRes.body?.cancel?.();
-          } else {
-            assetRes.body?.cancel?.();
-          }
-          return new Response(request.method === 'HEAD' ? null : notFoundAsset.body, {
-            status: 404,
-            headers: nfHeaders,
-          });
+      const missingPage = assetRes.status === 404 &&
+        (request.method === 'GET' || request.method === 'HEAD') &&
+        (!/\.[^/]*$/.test(pathname) || /\.html?$/i.test(pathname) || request.headers.get('Accept')?.includes('text/html'));
+
+      // Cloudflare's 404-page handler may already have supplied the custom HTML.
+      let content = assetRes;
+      if (missingPage && !assetRes.headers.get('Content-Type')?.startsWith('text/html')) {
+        const fallback = await env.ASSETS.fetch(new Request(new URL('/404.html', url), { method: request.method }));
+        if (fallback.ok) {
+          assetRes.body?.cancel?.();
+          content = fallback;
+        } else {
+          fallback.body?.cancel?.();
         }
       }
 
-      const headers = new Headers(assetRes.headers);
+      const headers = new Headers(content.headers);
       applySecurityHeaders(headers, pathname, url);
-      if (request.method === 'HEAD') assetRes.body?.cancel?.();
-      return new Response(request.method === 'HEAD' ? null : assetRes.body, {
+      if (missingPage) headers.set('X-Robots-Tag', 'noindex, nofollow');
+      if (request.method === 'HEAD') content.body?.cancel?.();
+      return new Response(request.method === 'HEAD' ? null : content.body, {
         status: assetRes.status,
         statusText: assetRes.statusText,
         headers,
