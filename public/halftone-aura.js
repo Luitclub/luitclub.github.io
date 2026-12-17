@@ -8,6 +8,7 @@
  */
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (navigator.connection?.saveData) return;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
@@ -193,6 +194,7 @@ void main() {
       const decodeUrl = async (url) => {
         const img = new Image();
         img.decoding = 'async';
+        img.fetchPriority = entry.id === 'hero' ? 'high' : 'low';
         img.src = url;
         await img.decode();
         return img;
@@ -543,11 +545,26 @@ void main() {
     const stage = canvas.closest('.hero, .registration-story, .join-section, .form-page') || canvas.parentElement;
     if (!stage) return;
 
+    // The poster and the first halftone frame share one request. Only fetch
+    // the larger movie if this particular canvas can't display the photos.
+    const mediaWrap = canvas.closest('.hero-media');
+    function showFallback() {
+      canvas.hidden = true;
+      const video = mediaWrap?.querySelector('video');
+      if (!video || reduceMotion) return;
+      const syncPlayback = () => {
+        if (document.hidden) video.pause();
+        else video.play().catch(() => {});
+      };
+      syncPlayback();
+      document.addEventListener('visibilitychange', syncPlayback);
+    }
+
     let dots;
     try {
       dots = new HalftoneDots(canvas, mode);
     } catch {
-      document.documentElement.classList.add('no-halftone');
+      showFallback();
       return;
     }
 
@@ -704,7 +721,7 @@ void main() {
         const firstAsset = await loadImageAsset(CLUB_PRINTS[0]);
         dots.prints.set(CLUB_PRINTS[0].id, firstAsset);
       } catch {
-        document.documentElement.classList.add('no-halftone');
+        showFallback();
         return;
       }
 
@@ -718,24 +735,23 @@ void main() {
       dots.draw(0);
       canvas.classList.add('is-ready');
 
-      const mediaWrap = canvas.closest('.hero-media');
-      if (mediaWrap) {
-        mediaWrap.classList.add('has-halftone');
-        const bgVideo = mediaWrap.querySelector('video');
-        if (bgVideo) bgVideo.pause();
-      }
+      mediaWrap?.classList.add('has-halftone');
 
       if (reduceMotion) return;
 
-      // Preload remaining club moments sequentially after first render
-      (async () => {
-        for (const entry of CLUB_PRINTS.slice(1)) {
+      // Stay one photo ahead instead of loading the entire gallery on entry.
+      async function preloadNext(current) {
+        for (let step = 1; step < CLUB_PRINTS.length; step++) {
+          const entry = CLUB_PRINTS[(current + step) % CLUB_PRINTS.length];
+          if (dots.prints.has(entry.id)) return;
           try {
             const asset = await loadImageAsset(entry);
             dots.prints.set(entry.id, asset);
+            return;
           } catch {}
         }
-      })();
+      }
+      preloadNext(0);
 
       bindPointer();
 
@@ -754,6 +770,7 @@ void main() {
             if (pending != null) {
               dots.shown = pending;
               pending = null;
+              preloadNext(dots.shown);
             }
             changing = false;
             hold = 0;
@@ -775,6 +792,7 @@ void main() {
             if (pending != null) {
               dots.shown = pending;
               pending = null;
+              preloadNext(dots.shown);
             }
           }
         } else {

@@ -5,7 +5,6 @@
 (function () {
   const nav = document.getElementById('main-nav');
   const toggle = document.getElementById('menu-toggle');
-  const video = document.getElementById('hero-video');
 
   /* Mobile navigation */
   if (toggle && nav) {
@@ -22,21 +21,7 @@
     });
   }
 
-  /* Respect reduced motion for the hero video */
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  if (video) {
-    if (reduce.matches) video.removeAttribute('autoplay');
-    else {
-      const play = () => {
-        video.play().catch(() => {});
-      };
-      play();
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) video.pause();
-        else play();
-      });
-    }
-  }
 
   /* Scroll reveal (reusable for dynamically loaded crew posts) */
   let revealObserver = null;

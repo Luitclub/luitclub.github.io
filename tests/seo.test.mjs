@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const read = name => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
+const root = 'https://luitclub.github.io/';
+const pages = { '': read('index.html'), join: read('join.html'), register: read('register.html') };
+const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/g)]
+  .map(([, json]) => JSON.parse(json));
+
+test('OpenSEO title, description, H1 and canonical checks stay clean on the sitemap pages', () => {
+  const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.deepEqual(urls.sort(), Object.keys(pages).map(slug => root + slug).sort());
+  assert.ok(read('robots.txt').includes('Sitemap: ' + root + 'sitemap.xml'));
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const [slug, html] of Object.entries(pages)) {
+    const title = html.match(/<title>([^<]+)<\/title>/)[1].replaceAll('&amp;', '&');
+    const description = html.match(/name="description" content="([^"]+)"/)[1];
+    assert.ok(title.length >= 10 && title.length <= 60, title);
+    assert.ok(description.length >= 70 && description.length <= 160, description);
+    titles.add(title);
+    descriptions.add(description);
+    assert.equal((html.match(/<h1\b/g) || []).length, 1, title);
+    assert.equal(html.match(/rel="canonical" href="([^"]+)"/)[1], root + slug);
+    assert.equal(html.match(/property="og:url" content="([^"]+)"/)[1], root + slug);
+    assert.doesNotMatch(html, /noindex|<meta name="keywords"/i);
+    assert.ok(jsonLd(html).length);
+    assert.doesNotMatch(html, /"startDate"|"validFrom"/, 'No hardcoded event dates');
+    assert.match(html, /<script src="\/sunday\.js/);
+    assert.match(html, /data-next-run/);
+  }
+  assert.equal(titles.size, urls.length);
+  assert.equal(descriptions.size, urls.length);
+});
+
+test('the club, local place names and public guides are connected', () => {
+  const graph = jsonLd(pages[''])[0]['@graph'];
+  const website = graph.find(node => node['@type'] === 'WebSite');
+  const club = graph.find(node => node['@type'] === 'SportsOrganization');
+  assert.equal(website.publisher['@id'], club['@id']);
+  assert.ok(website.alternateName.includes('Luitclub'));
+  assert.equal(club.location.address.addressLocality, 'Dibrugarh');
+  for (const name of [club.location.name, ...club.location.alternateName]) {
+    assert.ok(pages.join.includes(name), name);
+  }
+  assert.match(pages[''], /href="\/join"/);
+  assert.match(pages.join, /href="\/register"/);
+  assert.match(pages.register, /href="\/join"/);
+});
+
+function renderRun(instant, format) {
+  const slot = { dataset: { nextRun: format }, replaceChildren(time) { this.time = time; } };
+  const scripts = [];
+  runInNewContext(read('sunday.js'), {
+    Date: class extends Date { constructor(value = instant) { super(value); } },
+    document: {
+      querySelector: () => slot,
+      createElement: () => ({}),
+      head: { appendChild: script => scripts.push(JSON.parse(script.textContent)) },
+    },
+  });
+  return { time: slot.time, scripts };
+}
+
+test('one event matches the visible Sunday across the 6 AM IST cutoff and year boundary', () => {
+  for (const [instant, day] of [
+    ['2026-12-17T06:00:00Z', '2026-12-20'],
+    ['2026-12-19T23:59:59Z', '2026-12-20'],
+    ['2026-12-20T00:29:59Z', '2026-12-20'],
+    ['2026-12-20T00:30:00Z', '2026-12-27'],
+    ['2026-12-27T14:00:00Z', '2027-01-03'],
+  ]) {
+    const { time, scripts } = renderRun(instant, 'event');
+    assert.equal(time.dateTime, day + 'T05:30:00+05:30');
+    assert.match(time.textContent, /Sunday/);
+    assert.equal(scripts.length, 1);
+    assert.equal(scripts[0]['@type'], 'SportsEvent');
+    assert.equal(scripts[0].startDate, time.dateTime);
+    assert.equal(scripts[0].offers.url, root + 'register');
+    assert.equal(scripts[0].offers.price, 0);
+    for (const format of ['', 'short']) {
+      const summary = renderRun(instant, format);
+      assert.equal(summary.time.dateTime, time.dateTime);
+      assert.equal(summary.scripts.length, 0);
+    }
+  }
+});
+
+test('mistyped URLs suggest only known public pages without redirecting', () => {
+  for (const [pathname, expected] of [
+    ['/luitclb', '/'], ['/Luit-Clbu/', '/'], ['/dibrugar-running-club', '/'],
+    ['/jion', '/join'], ['/regiser', '/register'], ['/registratoin.html', '/register'],
+    ['/private/missing', undefined], ['/admin', undefined], ['/%3Cscript%3E', undefined],
+  ]) {
+    let href;
+    const location = Object.freeze({ pathname });
+    runInNewContext(read('route-hint.js'), {
+      location,
+      document: {
+        createElement: () => ({}),
+        getElementById: () => ({ replaceChildren: (_, link) => { href = link.href; } }),
+      },
+    });
+    assert.equal(href, expected, pathname);
+  }
+});
