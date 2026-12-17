@@ -22,11 +22,16 @@ test('OpenSEO title, description, H1 and canonical checks stay clean on the site
     assert.ok(description.length >= 70 && description.length <= 160, description);
     titles.add(title);
     descriptions.add(description);
+    assert.equal(html.match(/property="og:title" content="([^"]+)"/)[1].replaceAll('&amp;', '&'), title);
+    assert.equal(html.match(/property="og:description" content="([^"]+)"/)[1], description);
+    const markup = jsonLd(html)[0];
+    const page = (markup['@graph'] || [markup]).find(node => node['@type'] === 'WebPage');
+    assert.equal(page.name, title);
+    assert.equal(page.url, root + slug);
     assert.equal((html.match(/<h1\b/g) || []).length, 1, title);
     assert.equal(html.match(/rel="canonical" href="([^"]+)"/)[1], root + slug);
     assert.equal(html.match(/property="og:url" content="([^"]+)"/)[1], root + slug);
     assert.doesNotMatch(html, /noindex|<meta name="keywords"/i);
-    assert.ok(jsonLd(html).length);
     assert.doesNotMatch(html, /"startDate"|"validFrom"/, 'No hardcoded event dates');
     assert.match(html, /<script src="\/sunday\.js/);
     assert.match(html, /data-next-run/);
@@ -41,6 +46,7 @@ test('the club, local place names and public guides are connected', () => {
   const club = graph.find(node => node['@type'] === 'SportsOrganization');
   assert.equal(website.publisher['@id'], club['@id']);
   assert.ok(website.alternateName.includes('Luitclub'));
+  assert.ok(club.sameAs.includes('https://www.instagram.com/luitclub/'));
   assert.equal(club.location.address.addressLocality, 'Dibrugarh');
   for (const name of [club.location.name, ...club.location.alternateName]) {
     assert.ok(pages.join.includes(name), name);
