@@ -7,9 +7,29 @@
   if (!path) return;
   const typed = path[1].toLowerCase().replace(/[-_]/g, '');
   const routes = [
-    ['/', 'Luit Club', ['luitclub', 'luitrunclub', 'dibrugarhrunningclub', 'dibrugarhrunclub']],
-    ['/join', 'the Sunday 5K guide', ['join', 'sunday5k']],
-    ['/register', 'free 5K registration', ['register', 'registration']],
+    [
+      '/',
+      'Luit Club',
+      [
+        'luitclub',
+        'litclub',
+        'luit',
+        'luitrunclub',
+        'luitrun',
+        'dibrugarh',
+        'dibrugarhrunningclub',
+        'dibrugarhrunclub',
+        'running',
+        'routes',
+        'chowkidinghee',
+        'chowkidingee',
+        'chowkidingi',
+        'location',
+        'faq',
+      ],
+    ],
+    ['/join', 'the Sunday 5K guide', ['join', 'guide', 'sunday5k', 'sunday', 'schedule', '5k', 'directions', 'beginners']],
+    ['/register', 'free 5K registration', ['register', 'registration', 'signup', 'apply', 'rsvp']],
     ['/privacy', 'the privacy notice', ['privacy']],
   ];
 

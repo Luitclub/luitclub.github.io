@@ -185,6 +185,15 @@
     return '';
   }
 
+  const STATIC_IMAGE_INFO = {
+    '/images/crew-showed-up.jpg': { webp: '/images/crew-showed-up-640.webp', width: 640, height: 1138 },
+    '/images/rain-run.jpeg': { webp: '/images/rain-run-640.webp', width: 640, height: 357 },
+    '/images/club1.jpg': { webp: '/images/club1-640.webp', width: 640, height: 853 },
+    '/images/club2.jpg': { webp: '/images/club2-640.webp', width: 640, height: 853 },
+    '/images/club3.jpg': { webp: '/images/club3-640.webp', width: 640, height: 854 },
+    '/images/club4.jpg': { webp: '/images/club4-640.webp', width: 640, height: 853 },
+  };
+
   function coverHtml(post, className) {
     const safeSrc = resolveImageUrl(post.image_url);
     if (!safeSrc) {
@@ -192,7 +201,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
       </span>`;
     }
-    return `<img class="${className}" src="${escapeHtml(safeSrc)}" alt="${escapeHtml(post.image_alt || post.title)}" loading="lazy" />`;
+    const info = STATIC_IMAGE_INFO[safeSrc];
+    const alt = escapeHtml(post.image_alt || post.title);
+    if (info) {
+      return `<picture><source type="image/webp" srcset="${escapeHtml(info.webp)}" /><img class="${className}" src="${escapeHtml(safeSrc)}" width="${info.width}" height="${info.height}" alt="${alt}" loading="lazy" decoding="async" /></picture>`;
+    }
+    return `<img class="${className}" src="${escapeHtml(safeSrc)}" alt="${alt}" loading="lazy" decoding="async" />`;
   }
 
   function openPost(post) {

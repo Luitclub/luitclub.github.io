@@ -35,7 +35,7 @@
   <link rel="preload" href="/images/hero-poster-640.webp" as="image" type="image/webp" fetchpriority="high" />
   <link rel="stylesheet" href="/fonts/fonts.css" />
   <link rel="stylesheet" href="/_next/static/css/index.css" />
-  <link rel="stylesheet" href="/site.css?v=13" />
+  <link rel="stylesheet" href="/site.css?v=14" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -72,8 +72,11 @@
 
     <main class="form-page register-frost-page">
       <div class="register-backdrop" aria-hidden="true">
-        <div class="hero-media">
-          <video src="/videos/hero.mp4" poster="/images/hero-poster-640.webp" muted loop playsinline preload="none" aria-hidden="true"></video>
+        <div class="hero-media" data-video-src="/videos/hero.mp4">
+          <picture class="hero-poster">
+            <source type="image/webp" srcset="/images/hero-poster-640.webp 640w, /images/hero-poster.webp 960w" sizes="100vw" />
+            <img src="/images/hero-poster.jpg" srcset="/images/hero-poster.jpg 960w" sizes="100vw" width="640" height="1138" alt="" decoding="async" fetchpriority="high" aria-hidden="true" />
+          </picture>
           <canvas class="halftone-dots" data-halftone="story" aria-hidden="true"></canvas>
         </div>
         <div class="hero-shade"></div>
@@ -252,7 +255,7 @@
   </div>
 
   <script src="/sunday.js?v=2" defer></script>
-  <script src="/halftone-aura.js?v=7" defer></script>
+  <script src="/halftone-aura.js?v=8" defer></script>
   <script src="/expo-glass-effect.js?v=2" defer></script>
   <script src="/register.js?v=2" defer></script>
 </body>

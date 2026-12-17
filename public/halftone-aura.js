@@ -180,10 +180,10 @@ void main() {
   const CLUB_PRINTS = [
     { id: 'hero', src: '/images/hero-poster-640.webp', fallback: '/images/hero-poster.jpg', focalY: 0.42 },
     { id: 'club4', src: '/images/club4-640.webp', fallback: '/images/club4.jpg', focalY: 0.38 },
-    { id: 'club3', src: '/images/club3.jpg', fallback: '/images/club3.jpg', focalY: 0.36 },
-    { id: 'rain', src: '/images/rain-run.jpeg', fallback: '/images/rain-run.jpeg', focalY: 0.44 },
-    { id: 'club2', src: '/images/club2.jpg', fallback: '/images/club2.jpg', focalY: 0.44 },
-    { id: 'club1', src: '/images/club1.jpg', fallback: '/images/club1.jpg', focalY: 0.46 },
+    { id: 'club3', src: '/images/club3-640.webp', fallback: '/images/club3.jpg', focalY: 0.36 },
+    { id: 'rain', src: '/images/rain-run-640.webp', fallback: '/images/rain-run.jpeg', focalY: 0.44 },
+    { id: 'club2', src: '/images/club2-640.webp', fallback: '/images/club2.jpg', focalY: 0.44 },
+    { id: 'club1', src: '/images/club1-640.webp', fallback: '/images/club1.jpg', focalY: 0.46 },
   ];
 
   const loadedImages = new Map();
@@ -545,13 +545,25 @@ void main() {
     const stage = canvas.closest('.hero, .registration-story, .join-section, .form-page') || canvas.parentElement;
     if (!stage) return;
 
-    // The poster and the first halftone frame share one request. Only fetch
-    // the larger movie if this particular canvas can't display the photos.
+    // The poster and the first halftone frame share one request. Only create
+    // and fetch the larger movie if this particular canvas can't display the photos.
     const mediaWrap = canvas.closest('.hero-media');
     function showFallback() {
       canvas.hidden = true;
-      const video = mediaWrap?.querySelector('video');
-      if (!video || reduceMotion) return;
+      if (!mediaWrap || reduceMotion) return;
+      let video = mediaWrap.querySelector('video');
+      if (!video) {
+        const videoSrc = mediaWrap.dataset.videoSrc;
+        if (!videoSrc) return;
+        video = document.createElement('video');
+        video.src = videoSrc;
+        video.poster = '/images/hero-poster-640.webp';
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.setAttribute('aria-hidden', 'true');
+        mediaWrap.insertBefore(video, canvas);
+      }
       const syncPlayback = () => {
         if (document.hidden) video.pause();
         else video.play().catch(() => {});

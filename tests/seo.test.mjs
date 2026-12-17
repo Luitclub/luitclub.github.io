@@ -32,6 +32,7 @@ test('OpenSEO title, description, H1 and canonical checks stay clean on the site
     assert.equal(html.match(/rel="canonical" href="([^"]+)"/)[1], root + slug);
     assert.equal(html.match(/property="og:url" content="([^"]+)"/)[1], root + slug);
     assert.doesNotMatch(html, /noindex|<meta name="keywords"/i);
+    assert.doesNotMatch(html, /<video\b/i, 'Keep background video out of static HTML to avoid Video indexing warnings');
     assert.doesNotMatch(html, /"startDate"|"validFrom"/, 'No hardcoded event dates');
     assert.match(html, /<script src="\/sunday\.js/);
     assert.match(html, /data-next-run/);
@@ -46,8 +47,13 @@ test('the club, local place names and public guides are connected', () => {
   const club = graph.find(node => node['@type'] === 'SportsOrganization');
   assert.equal(website.publisher['@id'], club['@id']);
   assert.ok(website.alternateName.includes('Luitclub'));
+  assert.ok(club.alternateName.includes('Luitclub'));
+  assert.ok(club.alternateName.includes('Luit Run Club'));
   assert.ok(club.sameAs.includes('https://www.instagram.com/luitclub/'));
+  assert.ok(club.location.hasMap);
   assert.equal(club.location.address.addressLocality, 'Dibrugarh');
+  assert.match(pages[''], /data-video-src="\/videos\/hero\.mp4"/);
+  assert.match(pages.register, /data-video-src="\/videos\/hero\.mp4"/);
   for (const name of [club.location.name, ...club.location.alternateName]) {
     assert.ok(pages.join.includes(name), name);
   }
@@ -106,8 +112,10 @@ test('one event matches the visible Sunday across the 6 AM IST cutoff and year b
 
 test('mistyped URLs suggest only known public pages without redirecting', () => {
   for (const [pathname, expected] of [
-    ['/luitclb', '/'], ['/Luit-Clbu/', '/'], ['/dibrugar-running-club', '/'],
-    ['/jion', '/join'], ['/regiser', '/register'], ['/registratoin.html', '/register'],
+    ['/luitclb', '/'], ['/liutclub', '/'], ['/litclub', '/'], ['/Luit-Clbu/', '/'],
+    ['/dibrugar-running-club', '/'], ['/routes', '/'], ['/chowkidingi', '/'],
+    ['/jion', '/join'], ['/guide', '/join'], ['/regiser', '/register'],
+    ['/registratoin.html', '/register'], ['/signup', '/register'],
     ['/private/missing', undefined], ['/admin', undefined], ['/%3Cscript%3E', undefined],
   ]) {
     let href;
@@ -121,4 +129,30 @@ test('mistyped URLs suggest only known public pages without redirecting', () => 
     });
     assert.equal(href, expected, pathname);
   }
+});
+
+test('crew posts serve compressed WebP variants with dimensions on static hosting', async () => {
+  const mount = {
+    innerHTML: '',
+    setAttribute() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  const elements = new Map([
+    ['club-posts', mount],
+    ['post-reader', { querySelector: () => null, addEventListener() {} }],
+    ['reader-title', {}],
+    ['reader-meta', {}],
+    ['reader-cover', {}],
+    ['reader-body', {}],
+  ]);
+  runInNewContext(read('site.js'), {
+    window: { location: { hostname: 'luitclub.github.io' }, matchMedia: () => ({ matches: true }) },
+    document: { getElementById: id => elements.get(id) || null, querySelector: () => null, querySelectorAll: () => [] },
+    Intl, URL, Number, String, Date, Math, Promise,
+    fetch: async () => ({ ok: false, status: 404, headers: { get: () => 'text/html' } }),
+  });
+  await new Promise(r => setTimeout(r, 20));
+  assert.match(mount.innerHTML, /crew-showed-up-640\.webp/);
+  assert.match(mount.innerHTML, /width="640" height="1138"/);
 });
