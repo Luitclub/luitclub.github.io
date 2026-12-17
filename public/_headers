@@ -5,6 +5,12 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
+/join*
+  X-Robots-Tag: noindex, follow
+
+/register*
+  X-Robots-Tag: noindex, follow
+
 /admin*
   Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self' https://luit-club.gahorimangho.workers.dev; img-src 'self' data: https://luit-club.gahorimangho.workers.dev; style-src 'self'; font-src 'self'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY

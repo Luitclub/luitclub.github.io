@@ -301,7 +301,7 @@ assert.match(regHtml, /id="marketing-consent"/, 'register.html must split photo/
 assert.match(regHtml, /href="\/privacy"/, 'register.html consent must link to /privacy');
 
 const sitemap = fs.readFileSync(path.join(PUBLIC, 'sitemap.xml'), 'utf8');
-assert.equal((sitemap.match(/<url>/g) || []).length, 3, 'sitemap.xml must still have exact 3 canonical URLs');
+assert.equal((sitemap.match(/<url>/g) || []).length, 1, 'sitemap.xml must list only the canonical homepage URL');
 const secTxt = fs.readFileSync(path.join(PUBLIC, '.well-known/security.txt'), 'utf8');
 assert.match(secTxt, /Contact:\s*mailto:/);
 assert.match(secTxt, /Expires:\s*2027-/);

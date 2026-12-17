@@ -9,9 +9,9 @@ const pages = { '': read('index.html'), join: read('join.html'), register: read(
 const jsonLd = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/g)]
   .map(([, json]) => JSON.parse(json));
 
-test('OpenSEO title, description, H1 and canonical checks stay clean on the sitemap pages', () => {
+test('OpenSEO title, description, H1 and canonical checks stay clean on sitemap pages and noindex holds on /join & /register', () => {
   const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  assert.deepEqual(urls.sort(), Object.keys(pages).map(slug => root + slug).sort());
+  assert.deepEqual(urls, [root]);
   assert.ok(read('robots.txt').includes('Sitemap: ' + root + 'sitemap.xml'));
   const titles = new Set();
   const descriptions = new Set();
@@ -31,14 +31,21 @@ test('OpenSEO title, description, H1 and canonical checks stay clean on the site
     assert.equal((html.match(/<h1\b/g) || []).length, 1, title);
     assert.equal(html.match(/rel="canonical" href="([^"]+)"/)[1], root + slug);
     assert.equal(html.match(/property="og:url" content="([^"]+)"/)[1], root + slug);
-    assert.doesNotMatch(html, /noindex|<meta name="keywords"/i);
+    assert.doesNotMatch(html, /<meta name="keywords"/i);
     assert.doesNotMatch(html, /<video\b/i, 'Keep background video out of static HTML to avoid Video indexing warnings');
     assert.doesNotMatch(html, /"startDate"|"validFrom"/, 'No hardcoded event dates');
     assert.match(html, /<script src="\/sunday\.js/);
     assert.match(html, /data-next-run/);
+    if (slug === '') {
+      assert.doesNotMatch(html, /noindex/i);
+      assert.match(html, /data-next-run="event"/);
+    } else {
+      assert.match(html, /<meta name="robots" content="noindex, follow" \/>/);
+      assert.doesNotMatch(html, /data-next-run="event"/);
+    }
   }
-  assert.equal(titles.size, urls.length);
-  assert.equal(descriptions.size, urls.length);
+  assert.equal(titles.size, Object.keys(pages).length);
+  assert.equal(descriptions.size, Object.keys(pages).length);
 });
 
 test('the club, local place names and public guides are connected', () => {
@@ -55,6 +62,7 @@ test('the club, local place names and public guides are connected', () => {
   assert.match(pages[''], /data-video-src="\/videos\/hero\.mp4"/);
   assert.match(pages.register, /data-video-src="\/videos\/hero\.mp4"/);
   for (const name of [club.location.name, ...club.location.alternateName]) {
+    assert.ok(pages[''].includes(name), name);
     assert.ok(pages.join.includes(name), name);
   }
   assert.match(pages[''], /href="\/join"/);
@@ -94,6 +102,8 @@ test('one event matches the visible Sunday across the 6 AM IST cutoff and year b
     assert.match(time.textContent, /Sunday/);
     assert.equal(scripts.length, 1);
     assert.equal(scripts[0]['@type'], 'SportsEvent');
+    assert.equal(scripts[0].url, root);
+    assert.equal(scripts[0].mainEntityOfPage['@id'], root + '#page');
     assert.equal(scripts[0].startDate, time.dateTime);
     assert.equal(scripts[0].endDate, day + 'T07:00:00+05:30');
     assert.equal(scripts[0].performer.name, 'Luit Club');
@@ -102,7 +112,7 @@ test('one event matches the visible Sunday across the 6 AM IST cutoff and year b
     assert.equal(scripts[0].offers.validFrom, monday.toISOString().slice(0, 10) + 'T00:00:00+05:30');
     assert.equal(scripts[0].offers.url, root + 'register');
     assert.equal(scripts[0].offers.price, 0);
-    for (const format of ['', 'short']) {
+    for (const format of ['', 'short', 'long']) {
       const summary = renderRun(instant, format);
       assert.equal(summary.time.dateTime, time.dateTime);
       assert.equal(summary.scripts.length, 0);

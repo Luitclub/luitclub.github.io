@@ -1435,6 +1435,9 @@ async function handleUploads(request, env, pathname) {
 
 function applySecurityHeaders(headers, pathname, url) {
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin.');
+  const isNoindexPublic =
+    pathname === '/join' || pathname.startsWith('/join.') ||
+    pathname === '/register' || pathname.startsWith('/register.');
   headers.set('Content-Security-Policy', isAdmin ? CSP_ADMIN : CSP_PUBLIC);
   headers.set('X-Frame-Options', isAdmin ? 'DENY' : 'SAMEORIGIN');
   headers.set('X-Content-Type-Options', 'nosniff');
@@ -1445,6 +1448,8 @@ function applySecurityHeaders(headers, pathname, url) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
   } else if (url.hostname.endsWith('.workers.dev')) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
+  } else if (isNoindexPublic) {
+    headers.set('X-Robots-Tag', 'noindex, follow');
   }
 }
 

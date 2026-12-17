@@ -14,19 +14,20 @@
 
   const date = next.toISOString().slice(0, 10);
   const format = slot.dataset.nextRun;
+  const fullDate = format === 'event' || format === 'long';
   const time = document.createElement('time');
   time.dateTime = date + 'T05:30:00+05:30';
   time.textContent = next.toLocaleDateString('en-IN', {
     timeZone: 'Asia/Kolkata',
     day: 'numeric',
-    month: format === 'event' ? 'long' : 'short',
+    month: fullDate ? 'long' : 'short',
     weekday: format === 'short' ? undefined : 'long',
-    year: format === 'event' ? 'numeric' : undefined,
+    year: fullDate ? 'numeric' : undefined,
   });
   slot.replaceChildren(time);
 
-  // Only the guide describes the entire event. Use the visible date for
-  // its listing so the homepage and sign-up form don't publish duplicates.
+  // Only the indexed homepage publishes the event listing so other pages
+  // stay out of search results without duplicate event data.
   if (format !== 'event') return;
   const root = 'https://luitclub.github.io/';
   const club = { '@type': 'SportsOrganization', '@id': root + '#the-club', name: 'Luit Club', url: root };
@@ -37,9 +38,9 @@
   listing.textContent = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
-    '@id': root + 'join#sunday-' + date,
-    url: root + 'join',
-    mainEntityOfPage: { '@id': root + 'join#page' },
+    '@id': root + '#sunday-' + date,
+    url: root,
+    mainEntityOfPage: { '@id': root + '#page' },
     name: 'Luit Club Sunday 5K',
     sport: 'Running',
     description: 'Meet at Chowkidinghee Field in Dibrugarh at 5:30 AM for a group warm-up. Walk, jog or run 5 km from 6 AM. All paces are welcome.',
