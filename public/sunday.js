@@ -29,6 +29,9 @@
   // its listing so the homepage and sign-up form don't publish duplicates.
   if (format !== 'event') return;
   const root = 'https://luitclub.github.io/';
+  const club = { '@type': 'SportsOrganization', '@id': root + '#the-club', name: 'Luit Club', url: root };
+  const monday = new Date(next);
+  monday.setUTCDate(monday.getUTCDate() - 6);
   const listing = document.createElement('script');
   listing.type = 'application/ld+json';
   listing.textContent = JSON.stringify({
@@ -42,6 +45,7 @@
     description: 'Meet at Chowkidinghee Field in Dibrugarh at 5:30 AM for a group warm-up. Walk, jog or run 5 km from 6 AM. All paces are welcome.',
     image: [root + 'images/rain-run.jpeg', root + 'images/club4.jpg'],
     startDate: time.dateTime,
+    endDate: date + 'T07:00:00+05:30',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
     isAccessibleForFree: true,
@@ -56,12 +60,14 @@
         addressCountry: 'IN',
       },
     },
-    organizer: { '@type': 'SportsOrganization', '@id': root + '#the-club', name: 'Luit Club', url: root },
+    organizer: club,
+    performer: club,
     offers: {
       '@type': 'Offer',
       price: 0,
       priceCurrency: 'INR',
       availability: 'https://schema.org/InStock',
+      validFrom: monday.toISOString().slice(0, 10) + 'T00:00:00+05:30',
       url: root + 'register',
     },
   });

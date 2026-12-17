@@ -48,6 +48,11 @@ test('the club, local place names and public guides are connected', () => {
   assert.match(pages[''], /href="\/join"/);
   assert.match(pages.join, /href="\/register"/);
   assert.match(pages.register, /href="\/join"/);
+  const faq = jsonLd(pages['']).find(node => node['@type'] === 'FAQPage');
+  const visible = pages[''].split('<div class="faq-list">')[1].split('</section>')[0].replace(/<[^>]*>/g, '');
+  for (const question of faq.mainEntity) {
+    assert.ok(visible.includes(question.name + question.acceptedAnswer.text), question.name);
+  }
 });
 
 function renderRun(instant, format) {
@@ -78,6 +83,11 @@ test('one event matches the visible Sunday across the 6 AM IST cutoff and year b
     assert.equal(scripts.length, 1);
     assert.equal(scripts[0]['@type'], 'SportsEvent');
     assert.equal(scripts[0].startDate, time.dateTime);
+    assert.equal(scripts[0].endDate, day + 'T07:00:00+05:30');
+    assert.equal(scripts[0].performer.name, 'Luit Club');
+    const monday = new Date(day);
+    monday.setUTCDate(monday.getUTCDate() - 6);
+    assert.equal(scripts[0].offers.validFrom, monday.toISOString().slice(0, 10) + 'T00:00:00+05:30');
     assert.equal(scripts[0].offers.url, root + 'register');
     assert.equal(scripts[0].offers.price, 0);
     for (const format of ['', 'short']) {
